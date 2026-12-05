@@ -33,11 +33,67 @@ app-coloring-canvas {
   .region {
     cursor: pointer;
     outline: none;
-    transition: fill 120ms ease-out;
+    transition: fill 150ms ease-out;
 
     &:focus-visible {
       stroke: var(--ion-color-primary, #3880ff);
       stroke-width: 4;
     }
+
+    // Pendientes del número seleccionado: la propiedad CSS prevalece sobre el atributo fill.
+    &.is-highlighted {
+      fill: #c9c9c9;
+    }
+
+    &.is-error {
+      animation: cc-error 450ms ease-out;
+    }
+  }
+
+  // Capa de números: independiente de la geometría y transparente a los toques.
+  .region-labels {
+    pointer-events: none;
+  }
+
+  .region-label {
+    fill: #4a4a4a;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 600;
+    // Halo claro para que el número se lea sobre bordes y zonas resaltadas.
+    stroke: rgba(255, 255, 255, 0.85);
+    paint-order: stroke;
+
+    &.is-highlighted {
+      fill: #111;
+    }
+
+    &.is-completed {
+      display: none;
+    }
+
+    &.is-error {
+      animation: cc-error-label 450ms ease-out;
+    }
+  }
+}
+
+@keyframes cc-error {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes cc-error-label {
+  0%,
+  100% {
+    fill: #4a4a4a;
+  }
+  25%,
+  60% {
+    fill: #d62828;
   }
 }

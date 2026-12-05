@@ -1,6 +1,5 @@
-import { normalizeHex } from '../../domain/color/color';
-import { ArtworkId, HexColor } from '../../domain/models/artwork.model';
-import { PaletteRepository, ProgressRepository, SavedProgress } from '../../domain/ports/progress.repository';
+import { ArtworkId } from '../../domain/models/artwork.model';
+import { ProgressRepository, SavedProgress } from '../../domain/ports/progress.repository';
 
 /** Implementación en memoria para pruebas. Copia los datos para imitar la serialización real. */
 export class InMemoryProgressRepository implements ProgressRepository {
@@ -23,20 +22,5 @@ export class InMemoryProgressRepository implements ProgressRepository {
 
   async listAll(): Promise<readonly SavedProgress[]> {
     return [...this.store.values()].map((p) => structuredClone(p));
-  }
-}
-
-export class InMemoryPaletteRepository implements PaletteRepository {
-  readonly colors: HexColor[] = [];
-
-  async listCustomColors(): Promise<readonly HexColor[]> {
-    return [...this.colors];
-  }
-
-  async addCustomColor(color: HexColor): Promise<void> {
-    const normalized = normalizeHex(color);
-    if (!this.colors.includes(normalized)) {
-      this.colors.push(normalized);
-    }
   }
 }

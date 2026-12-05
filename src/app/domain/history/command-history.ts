@@ -1,15 +1,15 @@
-import { FillDiff } from '../coloring-engine/coloring-engine';
+import { CompletionDiff } from '../coloring-engine/coloring-engine';
 
-export type HistoryEntryKind = 'fill' | 'reset';
+export type HistoryEntryKind = 'fill' | 'clear' | 'reset';
 
 /**
  * Acción reversible del historial.
  * Guarda los diffs (antes/después), así que deshacer y rehacer son deterministas
- * y no dependen del estado de la paleta en ese momento.
+ * y respetan siempre la regla número-color: solo cambian el estado de completado.
  */
 export interface HistoryEntry {
   readonly kind: HistoryEntryKind;
-  readonly diffs: readonly FillDiff[];
+  readonly diffs: readonly CompletionDiff[];
 }
 
 export const DEFAULT_HISTORY_LIMIT = 200;

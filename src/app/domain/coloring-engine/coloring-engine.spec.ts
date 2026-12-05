@@ -1,82 +1,139 @@
-import { RegionDefinition } from '../models/artwork.model';
+import { ColoringPalette, RegionDefinition } from '../models/artwork.model';
 import { ColoringEngine, UnknownRegionError } from './coloring-engine';
 
-const regions: RegionDefinition[] = [
-  { id: 'head', artworkId: 'cat', name: 'Cabeza', initialColor: '#ffffff' },
-  { id: 'ear', artworkId: 'cat', name: 'Oreja', initialColor: '#ffffff' },
-  { id: 'nose', artworkId: 'cat', name: 'Nariz', initialColor: '#FFC0CB' },
-];
+const palette: ColoringPalette = {
+  id: 'p',
+  illustrationId: 'cat',
+  colors: [
+    { id: 'orange', number: 1, hex: '#f4a261' },
+    { id: 'pink', number: 2, hex: '#ff8fab' },
+  ],
+};
 
-describe('ColoringEngine', () => {
+const region = (id: string, number: number, colorId: string): RegionDefinition => ({
+  id,
+  illustrationId: 'cat',
+  name: id,
+  number,
+  colorId,
+  initialColor: '#ffffff',
+});
+
+const regions = [region('head', 1, 'orange'), region('ear', 1, 'orange'), region('nose', 2, 'pink')];
+
+describe('ColoringEngine (por números)', () => {
   let engine: ColoringEngine;
 
-  beforeEach(() => (engine = new ColoringEngine(regions)));
+  beforeEach(() => (engine = new ColoringEngine(palette, regions)));
 
-  it('parte de los colores iniciales normalizados', () => {
-    const colors = engine.initialColors();
-    expect(colors.get('head')).toBe('#ffffff');
-    expect(colors.get('nose')).toBe('#ffc0cb');
-    expect(engine.coloredCount(colors)).toBe(0);
+  it('empieza sin regiones completadas y con el color inicial', () => {
+    const state = engine.initialState();
+    expect(engine.completedCount(state)).toBe(0);
+    expect(engine.currentColor(state, 'head')).toBe('#ffffff');
+    expect(engine.progress(state)).toBe(0);
   });
 
-  it('rellena solo la región indicada y no muta el estado anterior', () => {
-    const before = engine.initialColors();
-    const change = engine.fill(before, 'head', '#F4A261');
-    expect(change).not.toBeNull();
-    expect(change!.colors.get('head')).toBe('#f4a261');
-    expect(change!.colors.get('ear')).toBe('#ffffff');
-    expect(change!.colors.get('nose')).toBe('#ffc0cb');
-    expect(before.get('head')).toBe('#ffffff');
-    expect(change!.diffs).toEqual([{ regionId: 'head', before: '#ffffff', after: '#f4a261' }]);
+  it('rellena solo cuando el color corresponde al número de la región', () => {
+    const result = engine.fill(engine.initialState(), 'head', 'orange');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const state = result.change.state;
+    expect(engine.isCompleted(state, 'head')).toBe(true);
+    expect(engine.currentColor(state, 'head')).toBe('#f4a261');
+    // Las demás regiones no cambian.
+    expect(engine.isCompleted(state, 'ear')).toBe(false);
+    expect(engine.currentColor(state, 'nose')).toBe('#ffffff');
   });
 
-  it('permite cambiar el color de una región ya coloreada', () => {
-    const first = engine.fill(engine.initialColors(), 'head', '#ff0000')!;
-    const second = engine.fill(first.colors, 'head', '#0000ff')!;
-    expect(second.colors.get('head')).toBe('#0000ff');
-    expect(second.diffs[0]).toEqual({ regionId: 'head', before: '#ff0000', after: '#0000ff' });
+  it('rechaza un color incorrecto sin modificar la región e indica el que necesita', () => {
+    const state = engine.initialState();
+    const result = engine.fill(state, 'nose', 'orange');
+    expect(result).toEqual({ ok: false, reason: 'wrong-color', required: palette.colors[1] });
+    expect(engine.isCompleted(state, 'nose')).toBe(false);
+    expect(engine.completedCount(state)).toBe(0);
   });
 
-  it('no produce cambio si la región ya tiene ese color', () => {
-    const first = engine.fill(engine.initialColors(), 'head', '#ff0000')!;
-    expect(engine.fill(first.colors, 'head', '#FF0000')).toBeNull();
+  it('no cuenta dos veces una región ya completada', () => {
+    const first = engine.fill(engine.initialState(), 'head', 'orange');
+    if (!first.ok) throw new Error('debería completar');
+    const again = engine.fill(first.change.state, 'head', 'orange');
+    expect(again.ok).toBe(false);
+    expect(again.ok === false && again.reason).toBe('already-completed');
+    expect(engine.completedCount(first.change.state)).toBe(1);
   });
 
-  it('lanza error con regiones desconocidas', () => {
-    expect(() => engine.fill(engine.initialColors(), 'tail', '#ff0000')).toThrow(UnknownRegionError);
+  it('informa regiones y colores inexistentes', () => {
+    expect(engine.fill(engine.initialState(), 'tail', 'orange')).toEqual({ ok: false, reason: 'unknown-region' });
+    expect(engine.fill(engine.initialState(), 'head', 'blue')).toEqual({ ok: false, reason: 'unknown-color' });
+    expect(() => engine.clear(engine.initialState(), 'tail')).toThrow(UnknownRegionError);
   });
 
-  it('rechaza IDs duplicados', () => {
-    expect(() => new ColoringEngine([regions[0], regions[0]])).toThrow();
+  it('valida la paleta y las referencias de las regiones', () => {
+    expect(() => new ColoringEngine(palette, [region('a', 1, 'blue')])).toThrow(/inexistente/);
+    expect(() => new ColoringEngine(palette, [region('a', 2, 'orange')])).toThrow(/número 2/);
+    expect(() => new ColoringEngine(palette, [regions[0], regions[0]])).toThrow(/duplicado/);
+    const dupNumber: ColoringPalette = {
+      ...palette,
+      colors: [palette.colors[0], { id: 'x', number: 1, hex: '#000000' }],
+    };
+    expect(() => new ColoringEngine(dupNumber, [])).toThrow(/Número duplicado/);
   });
 
-  it('restablece todo y genera diffs reversibles', () => {
-    let colors = engine.fill(engine.initialColors(), 'head', '#ff0000')!.colors;
-    colors = engine.fill(colors, 'nose', '#000000')!.colors;
-    const reset = engine.reset(colors)!;
-    expect(reset.colors.get('head')).toBe('#ffffff');
-    expect(reset.colors.get('nose')).toBe('#ffc0cb');
-    expect(reset.diffs).toHaveLength(2);
-    const undone = engine.applyDiffs(reset.colors, reset.diffs, 'backward');
-    expect(undone.get('head')).toBe('#ff0000');
-    expect(undone.get('nose')).toBe('#000000');
-    expect(engine.reset(engine.initialColors())).toBeNull();
+  it('cuenta pendientes por número y calcula el progreso total', () => {
+    let state = engine.initialState();
+    expect(engine.colorProgress(state).map((c) => [c.color.number, c.remaining, c.total])).toEqual([
+      [1, 2, 2],
+      [2, 1, 1],
+    ]);
+    expect(engine.pendingRegionsFor(state, 'orange')).toEqual(['head', 'ear']);
+
+    const r = engine.fill(state, 'ear', 'orange');
+    if (!r.ok) throw new Error();
+    state = r.change.state;
+    expect(engine.pendingRegionsFor(state, 'orange')).toEqual(['head']);
+    expect(engine.colorProgress(state)[0]).toMatchObject({ remaining: 1, isCompleted: false });
+    expect(engine.progress(state)).toBeCloseTo(1 / 3);
+
+    const r2 = engine.fill(state, 'head', 'orange');
+    if (!r2.ok) throw new Error();
+    expect(engine.colorProgress(r2.change.state)[0]).toMatchObject({ remaining: 0, isCompleted: true });
+    expect(engine.isComplete(r2.change.state)).toBe(false);
   });
 
-  it('serializa solo lo modificado y lo restaura', () => {
-    const colors = engine.fill(engine.initialColors(), 'ear', '#123456')!.colors;
-    const snapshot = engine.snapshot(colors);
-    expect(snapshot).toEqual({ ear: '#123456' });
+  it('borra una región completada y restablece todo con diffs reversibles', () => {
+    let state = engine.initialState();
+    for (const [id, color] of [['head', 'orange'], ['nose', 'pink']] as const) {
+      const r = engine.fill(state, id, color);
+      if (!r.ok) throw new Error();
+      state = r.change.state;
+    }
+    const cleared = engine.clear(state, 'head')!;
+    expect(engine.isCompleted(cleared.state, 'head')).toBe(false);
+    expect(engine.clear(cleared.state, 'head')).toBeNull();
+
+    const reset = engine.reset(state)!;
+    expect(engine.completedCount(reset.state)).toBe(0);
+    const undone = engine.applyDiffs(reset.state, reset.diffs, 'backward');
+    expect([...undone].sort()).toEqual(['head', 'nose']);
+    expect(engine.reset(engine.initialState())).toBeNull();
+  });
+
+  it('serializa y restaura ignorando datos corruptos', () => {
+    const r = engine.fill(engine.initialState(), 'nose', 'pink');
+    if (!r.ok) throw new Error();
+    const snapshot = engine.snapshot(r.change.state);
+    expect(snapshot).toEqual(['nose']);
     const restored = engine.restore(JSON.parse(JSON.stringify(snapshot)));
-    expect(restored.get('ear')).toBe('#123456');
-    expect(restored.get('head')).toBe('#ffffff');
+    expect(engine.isCompleted(restored, 'nose')).toBe(true);
+    expect(engine.restore(['nose', 'tail', 42]).size).toBe(1);
+    expect(engine.restore({ head: '#ff0000' }).size).toBe(0);
+    expect(engine.restore(null).size).toBe(0);
   });
 
-  it('ignora regiones desconocidas y colores corruptos al restaurar', () => {
-    const restored = engine.restore({ head: '#00ff00', tail: '#ff0000', ear: 'rojo' });
-    expect(restored.get('head')).toBe('#00ff00');
-    expect(restored.has('tail')).toBe(false);
-    expect(restored.get('ear')).toBe('#ffffff');
-    expect(engine.restore(null).get('head')).toBe('#ffffff');
+  it('expone el estado completo de cada región', () => {
+    const r = engine.fill(engine.initialState(), 'head', 'orange');
+    if (!r.ok) throw new Error();
+    const head = engine.regionStates(r.change.state).find((x) => x.id === 'head')!;
+    expect(head).toMatchObject({ number: 1, colorId: 'orange', isCompleted: true, currentColor: '#f4a261' });
   });
 });

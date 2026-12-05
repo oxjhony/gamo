@@ -1,23 +1,26 @@
-<div class="palette" role="radiogroup" aria-label="Paleta de colores" data-testid="palette">
-  @for (color of colors(); track color) {
+<div class="palette" role="radiogroup" aria-label="Paleta numerada" data-testid="palette">
+  @for (item of items(); track item.color.id) {
     <button
       type="button"
       class="swatch"
       role="radio"
-      [class.is-selected]="color === selected()"
-      [attr.aria-checked]="color === selected()"
-      [attr.aria-label]="'Color ' + color"
-      [attr.data-color]="color"
-      [style.background-color]="color"
-      (click)="colorSelect.emit(color)"
+      [class.is-selected]="item.color.id === selectedId()"
+      [class.is-completed]="item.isCompleted"
+      [attr.aria-checked]="item.color.id === selectedId()"
+      [attr.aria-label]="label(item)"
+      [attr.data-color-id]="item.color.id"
+      [attr.data-number]="item.color.number"
+      [attr.data-remaining]="item.remaining"
+      (click)="colorSelect.emit(item.color.id)"
     >
-      @if (color === selected()) {
-        <ion-icon name="checkmark" aria-hidden="true" [style.color]="ink(color)"></ion-icon>
-      }
+      <span class="chip" [style.background-color]="item.color.hex" [style.color]="ink(item.color.hex)">
+        @if (item.isCompleted) {
+          <ion-icon name="checkmark" aria-hidden="true"></ion-icon>
+        } @else {
+          <span class="number">{{ item.color.number }}</span>
+        }
+      </span>
+      <span class="remaining" aria-hidden="true">{{ item.isCompleted ? '✓' : item.remaining }}</span>
     </button>
   }
-  <label class="swatch add" aria-label="Añadir color" data-testid="add-color">
-    <ion-icon name="add" aria-hidden="true"></ion-icon>
-    <input type="color" class="picker" data-testid="color-picker" (change)="onPick($event)" />
-  </label>
 </div>

@@ -1,76 +1,159 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 import {
   ALL_REGIONS,
+  COLORS,
+  REGIONS,
   canvasCenter,
   drag,
   fills,
+  hexOfNumber,
+  numberOf,
   openCat,
+  paintRegion,
   pinch,
   regionPoint,
-  selectColor,
+  regionsWithNumber,
+  selectNumber,
   stageTransform,
   tapRegion,
   waitEditorReady,
   waitSaved,
 } from './helpers';
 
-const PALETTE = ['#f4a261', '#e76f51', '#ffd166', '#8ecae6', '#219ebc', '#06d6a0', '#2a9d8f', '#8d6e63', '#ff8fab', '#9b5de5', '#bdbdbd', '#2b2b2b'];
+const WHITE = '#ffffff';
+const allWhite = (): Record<string, string> => Object.fromEntries(ALL_REGIONS.map((id) => [id, WHITE]));
+const swatch = (page: Page, n: number) => page.locator(`[data-testid="palette"] [data-number="${n}"]`);
+const label = (page: Page, id: string) => page.locator(`[data-label-for="${id}"]`);
+const region = (page: Page, id: string) => page.locator(`[data-region="${id}"]`);
 
-test.describe('Motor de coloreado SVG', () => {
+/** Regiones resaltadas actualmente. */
+async function highlighted(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('.region.is-highlighted'))
+      .map((el) => el.getAttribute('data-region')!)
+      .sort(),
+  );
+}
+
+test.describe('Coloreado por números', () => {
   test.beforeEach(async ({ page }) => {
     page.on('pageerror', (e) => console.log('[pageerror]', e.message));
     await openCat(page);
   });
 
-  test('selección individual: cada una de las 23 regiones se colorea sin alterar las demás', async ({ page }) => {
-    const expected: Record<string, string> = Object.fromEntries(ALL_REGIONS.map((id) => [id, '#ffffff']));
-    expect(await fills(page)).toEqual(expected);
-
-    for (const [i, id] of ALL_REGIONS.entries()) {
-      const color = PALETTE[i % PALETTE.length];
-      await selectColor(page, color);
-      await tapRegion(page, id);
-      expected[id] = color;
-      await expect.poll(() => fills(page), { message: `tras tocar "${id}"` }).toEqual(expected);
+  test('la paleta muestra cada color con su número, definido por la ilustración', async ({ page }) => {
+    await expect(page.locator('[data-testid="palette"] [data-number]')).toHaveCount(COLORS.length);
+    for (const c of COLORS) {
+      const chip = swatch(page, c.number).locator('.chip');
+      await expect(chip).toHaveText(String(c.number));
+      const bg = await chip.evaluate((el) => getComputedStyle(el).backgroundColor);
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16));
+      expect(bg).toBe(`rgb(${r}, ${g}, ${b})`);
+      await expect(swatch(page, c.number)).toHaveAttribute('data-remaining', String(regionsWithNumber(c.number).length));
     }
-    await expect(page.getByTestId('progress')).toHaveText('23/23');
   });
 
-  test('cambio de color de una región ya coloreada', async ({ page }) => {
-    await selectColor(page, '#e76f51');
-    await tapRegion(page, 'head');
-    await expect(page.locator('[data-region="head"]')).toHaveAttribute('fill', '#e76f51');
-    await selectColor(page, '#219ebc');
-    await tapRegion(page, 'head');
-    await expect(page.locator('[data-region="head"]')).toHaveAttribute('fill', '#219ebc');
-    await expect(page.getByTestId('progress')).toHaveText('1/23');
+  test('cada región muestra su número dentro de su parte visible, en una capa que no intercepta toques', async ({ page }) => {
+    for (const r of REGIONS) {
+      await expect(label(page, r.id)).toHaveText(String(r.number));
+      // En el centro de la etiqueta, el navegador debe detectar la región (no la etiqueta ni otra región).
+      const hit = await page.evaluate((id) => {
+        const box = document.querySelector(`[data-label-for="${id}"]`)!.getBoundingClientRect();
+        const el = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return el?.closest('[data-region]')?.getAttribute('data-region') ?? el?.tagName ?? null;
+      }, r.id);
+      expect(hit, `número de "${r.id}"`).toBe(r.id);
+    }
+  });
+
+  test('selección individual: cada región se completa solo con su número y las demás no cambian', async ({ page }) => {
+    const expected = allWhite();
+    for (const id of ALL_REGIONS) {
+      await selectNumber(page, numberOf(id));
+      await tapRegion(page, id);
+      expected[id] = hexOfNumber(numberOf(id));
+      await expect.poll(() => fills(page), { message: `tras tocar "${id}"` }).toEqual(expected);
+      await expect(label(page, id)).toBeHidden();
+    }
+    await expect(page.getByTestId('progress')).toHaveText('23/23 · 100%');
+    await expect(page.getByTestId('completed')).toBeVisible();
+    for (const c of COLORS) {
+      await expect(swatch(page, c.number)).toHaveClass(/is-completed/);
+    }
+  });
+
+  test('rechaza un color incorrecto sin alterar la región e indica el número que necesita', async ({ page }) => {
+    await selectNumber(page, 4);
+    await tapRegion(page, 'nose'); // la nariz es el 6
+    await expect(page.getByTestId('hint')).toHaveAttribute('data-required-number', '6');
+    await expect(page.getByTestId('hint')).toContainText('Nariz necesita el');
+    expect((await fills(page))['nose']).toBe(WHITE);
+    await expect(region(page, 'nose')).toHaveAttribute('data-completed', 'false');
+    await expect(label(page, 'nose')).toBeVisible();
+    await expect(swatch(page, 6)).toHaveAttribute('data-remaining', '3');
+    await expect(page.getByTestId('progress')).toHaveText('0/23 · 0%');
+    await expect(page.getByTestId('undo')).toHaveAttribute('disabled', '');
+
+    // Desde la indicación se puede seleccionar el número correcto.
+    await page.getByTestId('hint-use').click();
+    await expect(swatch(page, 6)).toHaveAttribute('aria-checked', 'true');
+    await tapRegion(page, 'nose');
+    await expect(region(page, 'nose')).toHaveAttribute('fill', hexOfNumber(6));
+    await expect(label(page, 'nose')).toBeHidden();
+  });
+
+  test('una región completada no vuelve a contar', async ({ page }) => {
+    await paintRegion(page, 'collar');
+    await tapRegion(page, 'collar');
+    await expect(page.getByTestId('progress')).toHaveText('1/23 · 4%');
+  });
+
+  test('resalta las regiones pendientes del número seleccionado y actualiza sus contadores', async ({ page }) => {
+    await selectNumber(page, 6);
+    await expect.poll(() => highlighted(page)).toEqual(regionsWithNumber(6).sort());
+    await expect(swatch(page, 6)).toHaveAttribute('data-remaining', '3');
+
+    await tapRegion(page, 'nose');
+    await expect.poll(() => highlighted(page)).toEqual(['ear-left-inner', 'ear-right-inner']);
+    await expect(swatch(page, 6)).toHaveAttribute('data-remaining', '2');
+
+    await selectNumber(page, 4);
+    await expect.poll(() => highlighted(page)).toEqual(regionsWithNumber(4).sort());
+
+    await page.getByTestId('highlight').click();
+    await expect.poll(() => highlighted(page)).toEqual([]);
+  });
+
+  test('el progreso total y por número se recalculan', async ({ page }) => {
+    for (const id of regionsWithNumber(4)) {
+      await paintRegion(page, id);
+    }
+    const done = regionsWithNumber(4).length;
+    await expect(page.getByTestId('progress')).toHaveText(`${done}/23 · ${Math.round((done / 23) * 100)}%`);
+    await expect(swatch(page, 4)).toHaveClass(/is-completed/);
+    await expect(swatch(page, 4)).toHaveAttribute('data-remaining', '0');
   });
 
   test('zoom con dos dedos: amplía sin colorear y luego se toca con precisión una región pequeña', async ({ page }) => {
+    await selectNumber(page, 9);
     const before = await fills(page);
-    const center = await regionPoint(page, 'eye-left');
-    await pinch(page, center, 60, 240);
+    await pinch(page, await regionPoint(page, 'eye-left'), 60, 240);
 
-    const t = await stageTransform(page);
-    expect(t.scale).toBeGreaterThan(3);
-    expect(await fills(page)).toEqual(before); // El pellizco no coloreó nada.
+    expect((await stageTransform(page)).scale).toBeGreaterThan(3);
+    expect(await fills(page)).toEqual(before);
 
-    // A esta escala la pupila (12×22 unidades) es fácil de tocar y no debe afectar al ojo.
-    await selectColor(page, '#2b2b2b');
     await tapRegion(page, 'pupil-left');
-    await expect(page.locator('[data-region="pupil-left"]')).toHaveAttribute('fill', '#2b2b2b');
-    await expect(page.locator('[data-region="eye-left"]')).toHaveAttribute('fill', '#ffffff');
+    await expect(region(page, 'pupil-left')).toHaveAttribute('fill', hexOfNumber(9));
+    await expect(region(page, 'eye-left')).toHaveAttribute('fill', WHITE);
 
-    // Pellizco inverso: vuelve a la vista completa (escala mínima 1).
     await pinch(page, await canvasCenter(page), 300, 20);
     expect((await stageTransform(page)).scale).toBe(1);
   });
 
   test('desplazamiento con un dedo: mueve el lienzo y no colorea', async ({ page }) => {
-    await page.getByTestId('zoom-in').click();
-    await page.getByTestId('zoom-in').click();
+    await pinch(page, await canvasCenter(page), 100, 250);
     const t0 = await stageTransform(page);
-    expect(t0.scale).toBeCloseTo(2.25, 5);
+    expect(t0.scale).toBeGreaterThan(2);
 
     const before = await fills(page);
     const c = await canvasCenter(page);
@@ -80,63 +163,49 @@ test.describe('Motor de coloreado SVG', () => {
     expect(t1.y - t0.y).toBeCloseTo(60, 0);
     expect(await fills(page)).toEqual(before);
 
-    // El botón de ajuste vuelve a la vista completa.
     await page.getByTestId('fit').click();
     expect(await stageTransform(page)).toEqual({ scale: 1, x: 0, y: 0 });
   });
 
-  test('un toque con un leve temblor del dedo sigue coloreando', async ({ page }) => {
-    const p = await regionPoint(page, 'body');
+  test('un toque con un leve temblor del dedo sigue contando como toque', async ({ page }) => {
+    await selectNumber(page, 1);
+    const p = await regionPoint(page, 'background');
     await drag(page, p, { x: p.x + 4, y: p.y + 3 }, 3);
-    await expect(page.locator('[data-region="body"]')).toHaveAttribute('fill', '#f4a261');
+    await expect(region(page, 'background')).toHaveAttribute('fill', hexOfNumber(1));
   });
 
-  test('deshacer, rehacer y restablecer', async ({ page }) => {
+  test('deshacer, rehacer, borrar una región y restablecer respetan la regla número-color', async ({ page }) => {
     const undo = page.getByTestId('undo');
     const redo = page.getByTestId('redo');
-    await expect(undo).toHaveAttribute('disabled', '');
+    await paintRegion(page, 'sun');
+    await paintRegion(page, 'ground');
 
-    await selectColor(page, '#ffd166');
+    await undo.click();
+    await expect(region(page, 'ground')).toHaveAttribute('fill', WHITE);
+    await expect(label(page, 'ground')).toBeVisible();
+    await redo.click();
+    await expect(region(page, 'ground')).toHaveAttribute('fill', hexOfNumber(3));
+    await expect(label(page, 'ground')).toBeHidden();
+
+    // Borrador: devuelve la región a pendiente con su número.
+    await page.getByTestId('erase').click();
     await tapRegion(page, 'sun');
-    await selectColor(page, '#06d6a0');
-    await tapRegion(page, 'ground');
-    await tapRegion(page, 'sun'); // recolorea el sol
-
-    const sun = page.locator('[data-region="sun"]');
-    const ground = page.locator('[data-region="ground"]');
-    await expect(sun).toHaveAttribute('fill', '#06d6a0');
-
+    await expect(region(page, 'sun')).toHaveAttribute('fill', WHITE);
+    await expect(label(page, 'sun')).toBeVisible();
+    await expect(swatch(page, 2)).toHaveAttribute('data-remaining', '2');
     await undo.click();
-    await expect(sun).toHaveAttribute('fill', '#ffd166');
-    await undo.click();
-    await expect(ground).toHaveAttribute('fill', '#ffffff');
-    await redo.click();
-    await expect(ground).toHaveAttribute('fill', '#06d6a0');
-    await redo.click();
-    await expect(sun).toHaveAttribute('fill', '#06d6a0');
-    await expect(redo).toHaveAttribute('disabled', '');
+    await expect(region(page, 'sun')).toHaveAttribute('fill', hexOfNumber(2));
+    await page.getByTestId('erase').click();
 
     await page.getByTestId('reset').click();
     await page.locator('ion-alert button', { hasText: 'Restablecer' }).click();
-    await expect(page.getByTestId('progress')).toHaveText('0/23');
-    expect(Object.values(await fills(page)).every((c) => c === '#ffffff')).toBe(true);
+    await expect(page.getByTestId('progress')).toHaveText('0/23 · 0%');
+    expect(await fills(page)).toEqual(allWhite());
+    await expect(page.locator('.region-label.is-completed')).toHaveCount(0);
 
-    // El restablecimiento también se puede deshacer.
     await undo.click();
-    await expect(sun).toHaveAttribute('fill', '#06d6a0');
-    await expect(ground).toHaveAttribute('fill', '#06d6a0');
-  });
-
-  test('añadir un color nuevo a la paleta', async ({ page }) => {
-    await page.getByTestId('color-picker').fill('#123abc');
-    await expect(page.locator('[data-testid="palette"] [data-color="#123abc"]')).toHaveAttribute('aria-checked', 'true');
-    await tapRegion(page, 'collar');
-    await expect(page.locator('[data-region="collar"]')).toHaveAttribute('fill', '#123abc');
-    await waitSaved(page);
-
-    // El color personalizado persiste.
-    await page.reload();
-    await expect(page.locator('[data-testid="palette"] [data-color="#123abc"]')).toBeVisible();
+    await expect(region(page, 'sun')).toHaveAttribute('fill', hexOfNumber(2));
+    await expect(region(page, 'ground')).toHaveAttribute('fill', hexOfNumber(3));
   });
 
   test('se adapta a otra resolución (tableta horizontal) y sigue siendo precisa', async ({ page }) => {
@@ -148,53 +217,55 @@ test.describe('Motor de coloreado SVG', () => {
         return Math.abs(svg.width - vp.width) < 1 && Math.abs(svg.height - vp.height) < 1;
       })
       .toBe(true);
-    await selectColor(page, '#9b5de5');
-    await tapRegion(page, 'bell');
-    await expect(page.locator('[data-region="bell"]')).toHaveAttribute('fill', '#9b5de5');
-    await expect(page.locator('[data-region="collar"]')).toHaveAttribute('fill', '#ffffff');
+    await paintRegion(page, 'bell');
+    await expect(region(page, 'collar')).toHaveAttribute('fill', WHITE);
   });
 });
 
 test.describe('Persistencia (SQLite)', () => {
-  test('guarda el progreso y lo recupera al recargar la app', async ({ page }) => {
+  test('recupera colores, números, contadores y número seleccionado al recargar', async ({ page }) => {
     await openCat(page);
-    await selectColor(page, '#e76f51');
-    await tapRegion(page, 'head');
-    await selectColor(page, '#8ecae6');
-    await tapRegion(page, 'background');
-    await tapRegion(page, 'tail');
+    await paintRegion(page, 'head');
+    await paintRegion(page, 'background');
+    await paintRegion(page, 'nose');
+    await selectNumber(page, 6);
     await waitSaved(page);
     const saved = await fills(page);
 
-    // Recarga completa: equivale a cerrar y volver a abrir la app.
     await page.reload();
     await waitEditorReady(page);
     await expect.poll(() => fills(page)).toEqual(saved);
-    await expect(page.getByTestId('progress')).toHaveText('3/23');
+    await expect(page.getByTestId('progress')).toHaveText('3/23 · 13%');
+    await expect(label(page, 'nose')).toBeHidden();
+    await expect(label(page, 'tail')).toBeVisible();
+    await expect(swatch(page, 6)).toHaveAttribute('aria-checked', 'true');
+    await expect(swatch(page, 6)).toHaveAttribute('data-remaining', '2');
+    await expect(swatch(page, 4)).toHaveAttribute('data-remaining', String(regionsWithNumber(4).length - 1));
   });
 
   test('no pierde lo último coloreado al salir inmediatamente del editor', async ({ page }) => {
     await openCat(page);
-    await selectColor(page, '#ff8fab');
-    await tapRegion(page, 'nose');
-    // Sin esperar al guardado automático: salir de inmediato.
+    await selectNumber(page, 7);
+    await tapRegion(page, 'collar');
     await page.locator('ion-back-button').click();
     await expect(page.getByTestId('artwork-cat-01').getByTestId('artwork-progress')).toHaveText(/1\/23/);
 
     await page.reload();
     await expect(page.getByTestId('artwork-cat-01').getByTestId('artwork-progress')).toHaveText(/1\/23/);
     await page.getByTestId('artwork-cat-01').click();
-    await expect(page.locator('[data-region="nose"]')).toHaveAttribute('fill', '#ff8fab');
+    await waitEditorReady(page);
+    await expect(region(page, 'collar')).toHaveAttribute('fill', hexOfNumber(7));
   });
 
-  test('deshacer y restablecer también se guardan', async ({ page }) => {
+  test('deshacer también se guarda', async ({ page }) => {
     await openCat(page);
-    await tapRegion(page, 'head');
-    await tapRegion(page, 'body');
+    await paintRegion(page, 'head');
+    await paintRegion(page, 'body');
     await page.getByTestId('undo').click();
     await waitSaved(page);
     await page.reload();
-    await expect(page.locator('[data-region="head"]')).toHaveAttribute('fill', '#f4a261');
-    await expect(page.locator('[data-region="body"]')).toHaveAttribute('fill', '#ffffff');
+    await waitEditorReady(page);
+    await expect(region(page, 'head')).toHaveAttribute('fill', hexOfNumber(4));
+    await expect(region(page, 'body')).toHaveAttribute('fill', WHITE);
   });
 });

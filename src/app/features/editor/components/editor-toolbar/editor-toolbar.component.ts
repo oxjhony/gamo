@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { IonButton, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { arrowRedo, arrowUndo, expand, refresh, remove, add } from 'ionicons/icons';
+import { arrowRedo, arrowUndo, bulb, bulbOutline, expand, refresh, removeCircleOutline } from 'ionicons/icons';
 import { SaveStatus } from '../../../../core/persistence/coloring-persistence.service';
 
 /** Barra de acciones del editor. Solo emite eventos; no conoce el motor. */
@@ -19,14 +19,26 @@ import { SaveStatus } from '../../../../core/persistence/coloring-persistence.se
       <ion-button fill="clear" aria-label="Restablecer ilustración" data-testid="reset" [disabled]="!canReset()" (click)="resetRequest.emit()">
         <ion-icon slot="icon-only" name="refresh"></ion-icon>
       </ion-button>
+      <ion-button
+        [fill]="erasing() ? 'solid' : 'clear'"
+        aria-label="Borrar una región completada"
+        data-testid="erase"
+        [attr.aria-pressed]="erasing()"
+        (click)="eraseToggle.emit()"
+      >
+        <ion-icon slot="icon-only" name="remove-circle-outline"></ion-icon>
+      </ion-button>
+      <ion-button
+        fill="clear"
+        aria-label="Resaltar regiones del número seleccionado"
+        data-testid="highlight"
+        [attr.aria-pressed]="highlighting()"
+        (click)="highlightToggle.emit()"
+      >
+        <ion-icon slot="icon-only" [name]="highlighting() ? 'bulb' : 'bulb-outline'"></ion-icon>
+      </ion-button>
       <span class="spacer"></span>
       <span class="save" data-testid="save-status" [attr.data-status]="saveStatus()" aria-live="polite">{{ saveLabel() }}</span>
-      <ion-button fill="clear" aria-label="Alejar" data-testid="zoom-out" (click)="zoomOut.emit()">
-        <ion-icon slot="icon-only" name="remove"></ion-icon>
-      </ion-button>
-      <ion-button fill="clear" aria-label="Acercar" data-testid="zoom-in" (click)="zoomIn.emit()">
-        <ion-icon slot="icon-only" name="add"></ion-icon>
-      </ion-button>
       <ion-button fill="clear" aria-label="Ver ilustración completa" data-testid="fit" (click)="fit.emit()">
         <ion-icon slot="icon-only" name="expand"></ion-icon>
       </ion-button>
@@ -45,16 +57,18 @@ export class EditorToolbarComponent {
   readonly canRedo = input(false);
   readonly canReset = input(false);
   readonly saveStatus = input<SaveStatus>('idle');
+  readonly erasing = input(false);
+  readonly highlighting = input(true);
 
   readonly undo = output();
   readonly redo = output();
   readonly resetRequest = output();
-  readonly zoomIn = output();
-  readonly zoomOut = output();
   readonly fit = output();
+  readonly eraseToggle = output();
+  readonly highlightToggle = output();
 
   constructor() {
-    addIcons({ arrowUndo, arrowRedo, refresh, expand, remove, add });
+    addIcons({ arrowUndo, arrowRedo, refresh, expand, removeCircleOutline, bulb, bulbOutline });
   }
 
   saveLabel(): string {

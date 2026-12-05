@@ -1,30 +1,43 @@
 import { CDPSession, Page, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-export const ALL_REGIONS = [
-  'background',
-  'sun',
-  'ground',
-  'tail',
-  'back-leg-left',
-  'back-leg-right',
-  'body',
-  'belly',
-  'front-paw-left',
-  'front-paw-right',
-  'collar',
-  'bell',
-  'ear-left',
-  'ear-right',
-  'ear-left-inner',
-  'ear-right-inner',
-  'head',
-  'eye-left',
-  'eye-right',
-  'pupil-left',
-  'pupil-right',
-  'muzzle',
-  'nose',
-] as const;
+interface MetaRegion {
+  id: string;
+  number: number;
+  colorId: string;
+}
+interface MetaColor {
+  id: string;
+  number: number;
+  hex: string;
+}
+
+/** Metadatos reales del gato: fuente de verdad de números y colores para las pruebas. */
+export const CAT_META = JSON.parse(
+  readFileSync(resolve(__dirname, '../src/assets/artworks/cat-01/meta.json'), 'utf-8'),
+) as { palette: { colors: MetaColor[] }; regions: MetaRegion[] };
+
+export const COLORS = CAT_META.palette.colors;
+export const REGIONS = CAT_META.regions;
+export const ALL_REGIONS = REGIONS.map((r) => r.id);
+
+export const numberOf = (regionId: string): number => REGIONS.find((r) => r.id === regionId)!.number;
+export const hexOfNumber = (n: number): string => COLORS.find((c) => c.number === n)!.hex;
+export const regionsWithNumber = (n: number): string[] => REGIONS.filter((r) => r.number === n).map((r) => r.id);
+
+export async function selectNumber(page: Page, n: number): Promise<void> {
+  const swatch = page.locator(`[data-testid="palette"] [data-number="${n}"]`);
+  await swatch.click();
+  await expect(swatch).toHaveAttribute('aria-checked', 'true');
+}
+
+/** Pinta una región correctamente: selecciona su número y la toca. */
+export async function paintRegion(page: Page, regionId: string): Promise<void> {
+  await selectNumber(page, numberOf(regionId));
+  await tapRegion(page, regionId);
+  await expect(page.locator(`[data-region="${regionId}"]`)).toHaveAttribute('data-completed', 'true');
+}
 
 export async function openCat(page: Page): Promise<void> {
   await page.goto('/home');
@@ -112,11 +125,6 @@ export async function tapRegion(page: Page, regionId: string): Promise<void> {
   await page.touchscreen.tap(x, y);
 }
 
-export async function selectColor(page: Page, color: string): Promise<void> {
-  await page.locator(`[data-testid="palette"] [data-color="${color}"]`).click();
-  await expect(page.locator(`[data-testid="palette"] [data-color="${color}"]`)).toHaveAttribute('aria-checked', 'true');
-}
-
 export async function fills(page: Page): Promise<Record<string, string>> {
   return page.evaluate(() => {
     const out: Record<string, string> = {};
@@ -143,7 +151,7 @@ export async function canvasCenter(page: Page): Promise<{ x: number; y: number }
 
 type TouchPoint = { x: number; y: number; id: number };
 
-async function touch(cdp: CDPSession, type: string, points: TouchPoint[]): Promise<void> {
+async function touch(cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', points: TouchPoint[]): Promise<void> {
   await cdp.send('Input.dispatchTouchEvent', {
     type,
     touchPoints: points.map((p) => ({ x: p.x, y: p.y, id: p.id, radiusX: 2, radiusY: 2, force: 1 })),

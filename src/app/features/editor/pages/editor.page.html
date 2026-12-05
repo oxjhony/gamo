@@ -6,8 +6,13 @@
     <ion-title>{{ session.artwork()?.definition?.title ?? 'Cargando…' }}</ion-title>
     @if (session.status() === 'ready') {
       <ion-buttons slot="end">
-        <span class="progress" data-testid="progress" aria-label="Regiones coloreadas">
-          {{ session.coloredRegions() }}/{{ session.totalRegions() }}
+        <span
+          class="progress"
+          data-testid="progress"
+          [attr.data-percent]="progressPercent()"
+          [attr.aria-label]="session.completedRegions() + ' de ' + session.totalRegions() + ' regiones completadas'"
+        >
+          {{ session.completedRegions() }}/{{ session.totalRegions() }} · {{ progressPercent() }}%
         </span>
       </ion-buttons>
     }
@@ -18,29 +23,49 @@
   @switch (session.status()) {
     @case ('ready') {
       <div class="layout">
-        <app-coloring-canvas
-          class="canvas"
-          [artwork]="session.artwork()!"
-          [colors]="session.colors()"
-          (regionTap)="onRegionTap($event)"
-        />
+        <div class="canvas-area">
+          <app-coloring-canvas
+            class="canvas"
+            [class.is-erasing]="session.tool() === 'erase'"
+            [artwork]="session.artwork()!"
+            [completed]="session.completed()"
+            [highlighted]="session.highlightedRegions()"
+            (regionTap)="onRegionTap($event)"
+          />
+          <!-- Retroalimentación breve y accesible: no bloquea el lienzo. -->
+          <div class="feedback" aria-live="polite" data-testid="feedback">
+            @if (hint(); as h) {
+              <div class="hint" data-testid="hint" [attr.data-required-number]="h.required.number">
+                <span>{{ h.regionName }} necesita el</span>
+                <span class="hint-chip" [style.background-color]="h.required.hex" [style.color]="inkFor(h.required.hex)">{{ h.required.number }}</span>
+                <button type="button" data-testid="hint-use" (click)="useHintColor()">Usar</button>
+              </div>
+            } @else if (session.tool() === 'erase') {
+              <div class="hint" data-testid="erase-mode">Toca una región coloreada para borrarla</div>
+            } @else if (session.isArtworkComplete()) {
+              <div class="hint done" data-testid="completed">¡Ilustración completada!</div>
+            }
+          </div>
+        </div>
         <app-editor-toolbar
           [canUndo]="session.canUndo()"
           [canRedo]="session.canRedo()"
           [canReset]="session.canReset()"
           [saveStatus]="persistence.status()"
+          [erasing]="session.tool() === 'erase'"
+          [highlighting]="session.highlightEnabled()"
           (undo)="session.undo()"
           (redo)="session.redo()"
           (resetRequest)="confirmReset()"
-          (zoomIn)="zoomIn()"
-          (zoomOut)="zoomOut()"
+          (eraseToggle)="toggleErase()"
+          (highlightToggle)="session.toggleHighlight()"
           (fit)="fit()"
         />
         <app-palette-bar
-          [colors]="palette.colors()"
-          [selected]="palette.selected()"
-          (colorSelect)="palette.select($event)"
-          (colorAdd)="onColorAdd($event)"
+          [items]="session.colorProgress()"
+          [selectedId]="palette.selectedColorId()"
+          [attention]="attention()"
+          (colorSelect)="onColorSelect($event)"
         />
       </div>
     }

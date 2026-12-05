@@ -1,10 +1,11 @@
 /**
- * Modelos de ilustraciones y regiones.
+ * Modelos de ilustraciones, regiones y paletas numeradas.
  * TypeScript puro: este archivo no puede importar Angular, Ionic, Capacitor ni el DOM.
  */
 
 export type ArtworkId = string;
 export type RegionId = string;
+export type ColorId = string;
 
 /** Color en formato hexadecimal normalizado: `#rrggbb` en minúsculas. */
 export type HexColor = `#${string}`;
@@ -16,32 +17,62 @@ export interface ViewBox {
   readonly height: number;
 }
 
-/** Región coloreable de una ilustración (una forma SVG cerrada). */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Color de la paleta numerada de una ilustración. */
+export interface ColoringColor {
+  readonly id: ColorId;
+  /** Número que ve el usuario en la paleta y en las regiones. Único en la paleta. */
+  readonly number: number;
+  readonly name?: string;
+  readonly hex: HexColor;
+}
+
+/** Paleta numerada propia de cada ilustración, definida en sus metadatos. */
+export interface ColoringPalette {
+  readonly id: string;
+  readonly illustrationId: ArtworkId;
+  /** Ordenada por número. */
+  readonly colors: readonly ColoringColor[];
+}
+
+/** Datos fijos de una región coloreable (una forma SVG cerrada). */
 export interface RegionDefinition {
   /** ID único dentro de la ilustración. Coincide con el atributo `data-region` del SVG. */
   readonly id: RegionId;
   /** Ilustración a la que pertenece la región. */
-  readonly artworkId: ArtworkId;
+  readonly illustrationId: ArtworkId;
   /** Nombre legible, usado como etiqueta accesible (p. ej. "Oreja izquierda"). */
   readonly name: string;
-  /** Color con el que empieza la región y al que vuelve al restablecer. */
+  /** Número visible de coloreado. Siempre igual al número de `colorId` en la paleta. */
+  readonly number: number;
+  /** Color de la paleta que completa la región. Se guarda explícitamente: nunca se infiere del color visual. */
+  readonly colorId: ColorId;
+  /** Color de la región sin completar. */
   readonly initialColor: HexColor;
+  /** Posición de la etiqueta numérica en coordenadas del viewBox. Si falta, se calcula dentro de la región. */
+  readonly labelPosition?: Point;
+  /** Tamaño de la etiqueta en unidades del viewBox. Si falta, se calcula a partir del tamaño de la región. */
+  readonly labelSize?: number;
 }
 
-/** Estado de una región durante una sesión: su definición más el color actual. */
-export interface RegionState extends RegionDefinition {
+/** Estado de una región durante una partida. */
+export interface ColoringRegion extends RegionDefinition {
   readonly currentColor: HexColor;
+  readonly isCompleted: boolean;
 }
 
 export interface ArtworkDefinition {
   readonly id: ArtworkId;
-  /** Se incrementa cuando cambian las regiones del SVG. */
+  /** Se incrementa cuando cambian las regiones o la paleta. */
   readonly version: number;
   readonly title: string;
   readonly description: string;
   readonly viewBox: ViewBox;
-  /** Colores sugeridos para esta ilustración. */
-  readonly palette: readonly HexColor[];
+  readonly palette: ColoringPalette;
   /** Regiones en orden de dibujo (de atrás hacia delante). */
   readonly regions: readonly RegionDefinition[];
 }

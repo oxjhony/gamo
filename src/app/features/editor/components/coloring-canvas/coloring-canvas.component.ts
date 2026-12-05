@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ColorMap } from '../../../../domain/coloring-engine/coloring-engine';
+import { CompletionState } from '../../../../domain/coloring-engine/coloring-engine';
 import { LoadedArtwork, RegionId } from '../../../../domain/models/artwork.model';
 import { GestureInterpreter, PointerSample } from '../../gestures/gesture-interpreter';
 import { Viewport } from '../../gestures/viewport';
@@ -25,7 +25,8 @@ import { RegionSelectionService } from '../../services/region-selection.service'
  * - 1 dedo que se mueve → desplazamiento.
  * - 2 dedos → zoom y desplazamiento, sin colorear nunca.
  * - Rueda del ratón → zoom en web y escritorio.
- * No conoce el motor ni el historial: recibe colores y emite toques.
+ * No conoce el motor ni el historial: recibe el estado de completado y emite toques.
+ * Las etiquetas numéricas no interceptan toques, así que tocar un número selecciona su región.
  */
 @Component({
   selector: 'app-coloring-canvas',
@@ -39,7 +40,9 @@ import { RegionSelectionService } from '../../services/region-selection.service'
 })
 export class ColoringCanvasComponent {
   readonly artwork = input.required<LoadedArtwork>();
-  readonly colors = input.required<ColorMap>();
+  readonly completed = input.required<CompletionState>();
+  /** Regiones pendientes del número seleccionado. */
+  readonly highlighted = input<ReadonlySet<RegionId>>(new Set());
   readonly regionTap = output<RegionId>();
 
   /** Escala actual (1 = ilustración completa). Se actualiza al terminar cada gesto. */
@@ -61,14 +64,15 @@ export class ColoringCanvasComponent {
   constructor() {
     afterRenderEffect(() => {
       const artwork = this.artwork();
-      const colors = this.colors();
+      const completed = this.completed();
+      const highlighted = this.highlighted();
       if (artwork !== this.mountedArtwork) {
         const svg = this.renderer.mount(this.stageRef().nativeElement, artwork);
         this.selection.attach(svg);
         this.mountedArtwork = artwork;
         this.resetView();
       }
-      const changed = this.renderer.sync(colors);
+      const changed = this.renderer.sync(completed, highlighted);
       if (this.pendingPulse && changed.includes(this.pendingPulse)) {
         this.renderer.pulse(this.pendingPulse);
       }
@@ -89,6 +93,11 @@ export class ColoringCanvasComponent {
     this.viewport.reset();
     this.applyTransform();
     this.scale.set(this.viewport.transform.scale);
+  }
+
+  /** Aviso visual de color incorrecto sobre una región. */
+  flashError(regionId: RegionId): void {
+    this.renderer.flashError(regionId);
   }
 
   /** Zoom centrado (botones +/-). */

@@ -2,8 +2,10 @@ import { isHexColor, normalizeHex } from '../../domain/color/color';
 import {
   ArtworkDefinition,
   ArtworkId,
-  HexColor,
+  ColoringColor,
+  ColoringPalette,
   LoadedArtwork,
+  Point,
   RegionDefinition,
   ViewBox,
 } from '../../domain/models/artwork.model';
@@ -95,6 +97,10 @@ export class ArtworkFormatError extends Error {
  * - El SVG tiene `viewBox` y no contiene elementos ni atributos fuera de la lista blanca.
  * - Cada región de los metadatos corresponde exactamente a una forma con el mismo `data-region`.
  * - El SVG no tiene regiones que falten en los metadatos.
+ * - La paleta numerada no repite IDs, números ni colores.
+ * - Cada región referencia un color existente y muestra el mismo número que ese color.
+ * - Cada color de la paleta lo usa al menos una región.
+ * - Las posiciones de etiqueta, si se indican, están dentro del viewBox.
  */
 export function parseArtwork(artworkId: ArtworkId, rawMeta: unknown, rawSvg: string): LoadedArtwork {
   const problems: string[] = [];
@@ -139,6 +145,18 @@ export function parseArtwork(artworkId: ArtworkId, rawMeta: unknown, rawSvg: str
     }
   }
 
+  if (viewBox) {
+    for (const region of meta.regions) {
+      const p = region.labelPosition;
+      if (
+        p &&
+        (p.x < viewBox.x || p.y < viewBox.y || p.x > viewBox.x + viewBox.width || p.y > viewBox.y + viewBox.height)
+      ) {
+        problems.push(`Región "${region.id}": la etiqueta (${p.x}, ${p.y}) queda fuera del viewBox`);
+      }
+    }
+  }
+
   if (problems.length > 0 || !viewBox) {
     throw new ArtworkFormatError(artworkId, problems);
   }
@@ -167,34 +185,19 @@ function readMeta(artworkId: ArtworkId, raw: unknown, problems: string[]): MetaW
     problems.push('Falta "title"');
   }
 
-  const palette: HexColor[] = [];
-  if (Array.isArray(data['palette'])) {
-    for (const color of data['palette']) {
-      if (isHexColor(color)) {
-        const normalized = normalizeHex(color);
-        if (!palette.includes(normalized)) {
-          palette.push(normalized);
-        }
-      } else {
-        problems.push(`Color de paleta no válido: ${JSON.stringify(color)}`);
-      }
-    }
-  }
-  if (palette.length === 0) {
-    problems.push('La paleta debe tener al menos un color');
-  }
+  const palette = readPalette(artworkId, data['palette'], problems);
+  const colorsById = new Map(palette.colors.map((c) => [c.id, c]));
 
   const regions: RegionDefinition[] = [];
   const seen = new Set<string>();
+  const usedColors = new Set<string>();
   if (!Array.isArray(data['regions']) || data['regions'].length === 0) {
     problems.push('"regions" debe ser una lista no vacía');
   } else {
     data['regions'].forEach((value: unknown, index: number) => {
       const region = (value ?? {}) as Record<string, unknown>;
       const id = region['id'];
-      const name = region['name'];
-      const initialColor = region['initialColor'];
-      if (typeof id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(id)) {
+      if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
         problems.push(`Región #${index}: id no válido (${JSON.stringify(id)})`);
         return;
       }
@@ -203,19 +206,59 @@ function readMeta(artworkId: ArtworkId, raw: unknown, problems: string[]): MetaW
         return;
       }
       seen.add(id);
+
+      const name = region['name'];
       if (typeof name !== 'string' || name.trim() === '') {
         problems.push(`Región "${id}": falta "name" (texto accesible)`);
       }
+      const initialColor = region['initialColor'];
       if (!isHexColor(initialColor)) {
         problems.push(`Región "${id}": "initialColor" no es un color válido`);
       }
+
+      const number = region['number'];
+      const colorId = region['colorId'];
+      const color = typeof colorId === 'string' ? colorsById.get(colorId) : undefined;
+      if (!Number.isInteger(number) || (number as number) < 1) {
+        problems.push(`Región "${id}": "number" debe ser un entero positivo`);
+      }
+      if (!color) {
+        problems.push(`Región "${id}": "colorId" (${JSON.stringify(colorId)}) no existe en la paleta`);
+      } else {
+        usedColors.add(color.id);
+        if (color.number !== number) {
+          problems.push(
+            `Región "${id}": muestra el número ${String(number)} pero su color "${color.id}" tiene el número ${color.number}`,
+          );
+        }
+      }
+
+      const labelPosition = readPoint(region['labelPosition']);
+      if (region['labelPosition'] !== undefined && !labelPosition) {
+        problems.push(`Región "${id}": "labelPosition" debe ser { x, y } numéricos`);
+      }
+      const labelSize = region['labelSize'];
+      if (labelSize !== undefined && !(typeof labelSize === 'number' && labelSize > 0)) {
+        problems.push(`Región "${id}": "labelSize" debe ser un número positivo`);
+      }
+
       regions.push({
         id,
-        artworkId,
+        illustrationId: artworkId,
         name: typeof name === 'string' ? name.trim() : id,
+        number: Number.isInteger(number) ? (number as number) : 0,
+        colorId: typeof colorId === 'string' ? colorId : '',
         initialColor: isHexColor(initialColor) ? normalizeHex(initialColor) : '#ffffff',
+        ...(labelPosition ? { labelPosition } : {}),
+        ...(typeof labelSize === 'number' && labelSize > 0 ? { labelSize } : {}),
       });
     });
+  }
+
+  for (const color of palette.colors) {
+    if (!usedColors.has(color.id) && regions.length > 0) {
+      problems.push(`El color ${color.number} ("${color.id}") no lo usa ninguna región`);
+    }
   }
 
   return {
@@ -226,6 +269,74 @@ function readMeta(artworkId: ArtworkId, raw: unknown, problems: string[]): MetaW
     palette,
     regions,
   };
+}
+
+const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+
+function readPalette(artworkId: ArtworkId, raw: unknown, problems: string[]): ColoringPalette {
+  const data = (raw ?? {}) as Record<string, unknown>;
+  const colors: ColoringColor[] = [];
+  const ids = new Set<string>();
+  const numbers = new Set<number>();
+  const hexes = new Set<string>();
+
+  if (!Array.isArray(data['colors']) || data['colors'].length === 0) {
+    problems.push('"palette.colors" debe ser una lista no vacía');
+  } else {
+    data['colors'].forEach((value: unknown, index: number) => {
+      const c = (value ?? {}) as Record<string, unknown>;
+      const { id, number, name, hex } = c;
+      if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
+        problems.push(`Color #${index}: id no válido (${JSON.stringify(id)})`);
+        return;
+      }
+      if (ids.has(id)) {
+        problems.push(`Color "${id}" duplicado en la paleta`);
+        return;
+      }
+      if (!Number.isInteger(number) || (number as number) < 1) {
+        problems.push(`Color "${id}": "number" debe ser un entero positivo`);
+        return;
+      }
+      if (numbers.has(number as number)) {
+        problems.push(`El número ${String(number)} está asignado a más de un color`);
+        return;
+      }
+      if (!isHexColor(hex)) {
+        problems.push(`Color "${id}": "hex" no es un color válido`);
+        return;
+      }
+      const normalized = normalizeHex(hex);
+      if (hexes.has(normalized)) {
+        problems.push(`El color ${normalized} está asignado a más de un número`);
+        return;
+      }
+      ids.add(id);
+      numbers.add(number as number);
+      hexes.add(normalized);
+      colors.push({
+        id,
+        number: number as number,
+        hex: normalized,
+        ...(typeof name === 'string' && name.trim() ? { name: name.trim() } : {}),
+      });
+    });
+  }
+
+  colors.sort((a, b) => a.number - b.number);
+  return {
+    id: typeof data['id'] === 'string' ? data['id'] : `${artworkId}-palette`,
+    illustrationId: artworkId,
+    colors,
+  };
+}
+
+function readPoint(raw: unknown): Point | null {
+  if (raw === null || typeof raw !== 'object') {
+    return null;
+  }
+  const { x, y } = raw as Record<string, unknown>;
+  return typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y) ? { x, y } : null;
 }
 
 function parseViewBox(value: string | null): ViewBox | null {

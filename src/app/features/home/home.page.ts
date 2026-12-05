@@ -90,7 +90,7 @@ export class HomePage implements ViewWillEnter {
       this.items.set(
         list.map((a) => ({
           ...a,
-          colored: byId.get(a.id)?.coloredRegions ?? 0,
+          colored: byId.get(a.id)?.completedCount ?? 0,
           total: byId.get(a.id)?.totalRegions ?? null,
         })),
       );

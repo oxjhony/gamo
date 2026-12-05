@@ -1,63 +1,41 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { PALETTE_REPOSITORY } from '../../../core/persistence/persistence.tokens';
-import { normalizeHex } from '../../../domain/color/color';
-import { HexColor } from '../../../domain/models/artwork.model';
+import { Injectable, computed, signal } from '@angular/core';
+import { ColorId, ColoringColor, ColoringPalette } from '../../../domain/models/artwork.model';
 
 /**
- * Servicio de gestión de colores: paleta de la ilustración más los colores
- * personalizados del usuario (persistidos y comunes a todas las ilustraciones).
+ * Servicio de gestión de colores: paleta numerada de la ilustración y número/color seleccionado.
+ * La correspondencia número-color la define cada ilustración y no se puede alterar durante la partida.
  */
 @Injectable()
 export class PaletteService {
-  private readonly repository = inject(PALETTE_REPOSITORY);
+  private readonly paletteSignal = signal<ColoringPalette | null>(null);
+  private readonly selectedId = signal<ColorId | null>(null);
 
-  private readonly baseColors = signal<readonly HexColor[]>([]);
-  private readonly customColors = signal<readonly HexColor[]>([]);
-  private readonly selectedColor = signal<HexColor>('#000000');
-
-  /** Paleta visible: colores de la ilustración y después los personalizados, sin repetidos. */
-  readonly colors = computed<readonly HexColor[]>(() => {
-    const result: HexColor[] = [...this.baseColors()];
-    for (const c of this.customColors()) {
-      if (!result.includes(c)) {
-        result.push(c);
-      }
-    }
-    return result;
+  readonly palette = this.paletteSignal.asReadonly();
+  readonly colors = computed<readonly ColoringColor[]>(() => this.paletteSignal()?.colors ?? []);
+  readonly selectedColorId = this.selectedId.asReadonly();
+  readonly selectedColor = computed<ColoringColor | null>(() => {
+    const id = this.selectedId();
+    return this.colors().find((c) => c.id === id) ?? null;
   });
-  readonly selected = this.selectedColor.asReadonly();
 
-  async init(palette: readonly HexColor[]): Promise<void> {
-    const base = palette.map(normalizeHex);
-    this.baseColors.set(base);
-    try {
-      this.customColors.set(await this.repository.listCustomColors());
-    } catch (error) {
-      console.error('[palette] No se pudieron cargar los colores personalizados', error);
-      this.customColors.set([]);
-    }
-    if (base.length > 0) {
-      this.selectedColor.set(base[0]);
-    }
+  /** Carga la paleta de la ilustración y selecciona el color indicado (o el primero). */
+  init(palette: ColoringPalette, initialSelection: ColorId | null = null): void {
+    this.paletteSignal.set(palette);
+    const valid = palette.colors.some((c) => c.id === initialSelection);
+    this.selectedId.set(valid ? initialSelection : (palette.colors[0]?.id ?? null));
   }
 
-  select(color: HexColor): void {
-    this.selectedColor.set(normalizeHex(color));
-  }
-
-  isCustom(color: HexColor): boolean {
-    const normalized = normalizeHex(color);
-    return !this.baseColors().includes(normalized) && this.customColors().includes(normalized);
-  }
-
-  /** Añade un color (y lo selecciona). Si ya existe en la paleta, solo lo selecciona. */
-  async addColor(color: string): Promise<HexColor> {
-    const normalized = normalizeHex(color);
-    if (!this.colors().includes(normalized)) {
-      await this.repository.addCustomColor(normalized);
-      this.customColors.update((list) => [...list, normalized]);
+  /** Selecciona un número/color de la paleta. Ignora IDs que no pertenecen a la paleta. */
+  select(colorId: ColorId): boolean {
+    if (!this.colors().some((c) => c.id === colorId)) {
+      return false;
     }
-    this.selectedColor.set(normalized);
-    return normalized;
+    this.selectedId.set(colorId);
+    return true;
+  }
+
+  selectByNumber(number: number): boolean {
+    const color = this.colors().find((c) => c.number === number);
+    return color ? this.select(color.id) : false;
   }
 }

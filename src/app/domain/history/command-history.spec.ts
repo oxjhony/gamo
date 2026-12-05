@@ -2,7 +2,7 @@ import { CommandHistory, HistoryEntry } from './command-history';
 
 const entry = (id: string): HistoryEntry => ({
   kind: 'fill',
-  diffs: [{ regionId: id, before: '#ffffff', after: '#000000' }],
+  diffs: [{ regionId: id, before: false, after: true }],
 });
 
 describe('CommandHistory', () => {

@@ -895,9 +895,12 @@ Cada fase termina con algo ejecutable en un dispositivo real.
 ### Decisiones tomadas durante la implementación
 
 - **D1. sql.js fijado a 1.12.0.** `jeep-sqlite` 2.8.0 (SQLite web) incluye el código JS de sql.js ya compilado, de una versión que espera 34 imports en el `.wasm`. Con `^1.11.0`, npm resolvía sql.js 1.17.0, cuyo `.wasm` pide 40 imports, y SQLite abortaba en web. Se fija sql.js 1.12.0 como dependencia directa y se fuerza la misma versión en `jeep-sqlite` con `overrides` (`"$sql.js"`). `angular.json` copia `node_modules/sql.js/dist/sql-wasm.wasm` a `assets/`. **Al actualizar `jeep-sqlite`, hay que revisar esta versión.**
-- **D2. Modo libre primero.** La Fase 2 implementa el coloreado libre: cualquier color en cualquier región, y se puede recolorear. El modo por números (Fase 3) reutilizará el mismo motor, al que se añadirá la validación por índice de paleta.
+- **D2. Coloreado por números (corrección de la Fase 2).** Cada ilustración define su paleta numerada (`palette.colors[]` con `id`, `number`, `name`, `hex`). Cada región guarda explícitamente su `number` y su `colorId`, y nunca se infieren del color visual. El motor solo completa una región si el color seleccionado es el de su número. Un color incorrecto no la modifica ni cuenta para el progreso; la UI lo indica con un parpadeo, una vibración breve y el aviso «X necesita el N», con un botón para seleccionar ese número. El progreso se guarda como lista de regiones completadas más el número seleccionado. Se eliminaron los colores personalizados, porque la paleta es fija para cada ilustración.
+- **D2b. Etiquetas numéricas.** Van en una capa `<g class="region-labels" pointer-events="none">` añadida al final del SVG, independiente de rellenos y contornos. La posición sale de `labelPosition` en los metadatos. Si falta o queda fuera de la parte visible de la región (comprobado con `isPointInFill` y las regiones superiores), se calcula el punto visible más alejado de los bordes. Al completar una región, su número se oculta.
+- **D2c. Herramientas.** El borrador devuelve una región completada a pendiente (se puede deshacer). El resaltado marca en gris las regiones pendientes del número seleccionado y se puede desactivar. Al terminar un número se selecciona automáticamente el siguiente pendiente.
 - **D3. Regiones con apilado.** La ilustración de prueba usa formas que se superponen (los ojos sobre la cabeza, por ejemplo), y el hit-testing nativo respeta el orden de apilado. El pipeline de la Fase 3 puede generar regiones sin solapamiento, pero el motor funciona con ambos casos.
-- **D4. Historial no persistente.** Al reabrir una ilustración se recuperan los colores, pero el historial empieza vacío.
+- **D4. Historial no persistente.** Al reabrir una ilustración se recuperan las regiones completadas y el número seleccionado, pero el historial empieza vacío.
+- **D6. Migración 2.** Sustituye las tablas del coloreado libre (`coloring_session`, `custom_color`) por `coloring_progress`. El progreso anterior no era compatible con la regla número-color y se descarta.
 - **D5. Base de datos lazy.** SQLite se abre en el primer uso, con un límite de espera de 15 s. Si falla, la app arranca igual, el catálogo se muestra y el editor indica «Error al guardar».
 
 ### Mapa de responsabilidades implementado
@@ -906,7 +909,7 @@ Cada fase termina con algo ejecutable en un dispositivo real.
 |---|---|
 | Gestión de ilustraciones | `core/artwork/artwork.service.ts` + `artwork-parser.ts` (validación y saneado) + `data/assets/asset-artwork-source.ts` |
 | Selección de regiones | `features/editor/services/region-selection.service.ts` (hit-testing nativo sobre el SVG) |
-| Gestión de colores | `features/editor/services/palette.service.ts` + `PaletteRepository` |
+| Gestión de colores | `features/editor/services/palette.service.ts` (paleta numerada de la ilustración y número seleccionado) |
 | Historial | `domain/history/command-history.ts` + `features/editor/services/history.service.ts` |
 | Persistencia | `core/persistence/coloring-persistence.service.ts` (guardado automático) + `data/sqlite/*` + `core/platform/app-lifecycle.service.ts` |
 | Motor (reglas) | `domain/coloring-engine/coloring-engine.ts` (TS puro) |
@@ -915,15 +918,21 @@ Cada fase termina con algo ejecutable en un dispositivo real.
 
 ### Pruebas
 
-- **Unitarias (57):** motor, historial, colores, viewport, intérprete de gestos, parser y saneado del SVG, guardado automático, integración de la sesión y lienzo en DOM.
-- **E2E (11):** Chrome real con eventos táctiles por CDP y SQLite real (jeep-sqlite sobre IndexedDB). Cubren:
-  - Selección individual de las 23 regiones.
-  - Recoloreado.
-  - Pellizco de zoom sin colorear y toque preciso con zoom.
-  - Desplazamiento.
-  - Tolerancia al temblor del dedo.
-  - Deshacer, rehacer y restablecer.
-  - Color personalizado.
+Se reescribieron para el modo por números. **Tras la corrección todavía no se han ejecutado**: por indicación expresa, solo se comprobaron los tipos con `tsc --noEmit` y el linter.
+
+- **Unitarias:**
+  - Motor: regla número-color, rechazo de colores incorrectos, no volver a contar regiones, pendientes por número, progreso, borrar, restablecer y restaurar.
+  - Parser: paleta numerada, números o colores duplicados, colores inexistentes, número que no coincide con su color, etiquetas fuera del viewBox.
+  - Sesión: integración con la ilustración real.
+  - Lienzo en DOM: capa de números, ocultación al completar, resaltado.
+  - Gestos y guardado automático.
+- **E2E:**
+  - Correspondencia número-color de la paleta.
+  - Número dentro de la parte visible de cada región (hit-test real).
+  - Relleno solo con el número correcto.
+  - Rechazo con indicación del número necesario.
+  - Resaltado y contadores por número; progreso total.
+  - Zoom, desplazamiento y tolerancia al temblor.
+  - Deshacer, rehacer, borrador y restablecer.
   - Cambio de resolución.
-  - Recuperación tras recargar.
-  - Salida inmediata sin perder el último cambio.
+  - Recuperación de colores, números, contadores y número seleccionado tras recargar.

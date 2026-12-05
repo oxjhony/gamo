@@ -4,11 +4,12 @@ import { InMemoryProgressRepository } from '../../data/in-memory/in-memory.repos
 import { AUTOSAVE_DEBOUNCE_MS, ColoringPersistenceService } from './coloring-persistence.service';
 import { PROGRESS_REPOSITORY } from './persistence.tokens';
 
-const progress = (fills: Record<string, `#${string}`>): SavedProgress => ({
+const progress = (completed: string[]): SavedProgress => ({
   artworkId: 'cat-01',
-  artworkVersion: 1,
-  fills,
-  coloredRegions: Object.keys(fills).length,
+  artworkVersion: 2,
+  completedRegions: completed,
+  selectedColorId: 'fur',
+  completedCount: completed.length,
   totalRegions: 23,
   updatedAt: Date.now(),
 });
@@ -27,18 +28,18 @@ describe('ColoringPersistenceService', () => {
   afterEach(() => vi.useRealTimers());
 
   it('guarda tras el debounce, solo el estado más reciente', async () => {
-    service.schedule(progress({ head: '#ff0000' }));
-    service.schedule(progress({ head: '#00ff00' }));
+    service.schedule(progress(['head']));
+    service.schedule(progress(['head', 'body']));
     expect(service.status()).toBe('pending');
     expect(repo.saveCount).toBe(0);
     await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS + 10);
     expect(repo.saveCount).toBe(1);
-    expect(repo.store.get('cat-01')!.fills).toEqual({ head: '#00ff00' });
+    expect(repo.store.get('cat-01')!.completedRegions).toEqual(['head', 'body']);
     expect(service.status()).toBe('saved');
   });
 
   it('flush escribe de inmediato sin esperar al debounce', async () => {
-    service.schedule(progress({ head: '#ff0000' }));
+    service.schedule(progress(['head']));
     await service.flush();
     expect(repo.saveCount).toBe(1);
     expect(service.hasPendingChanges).toBe(false);
@@ -55,13 +56,13 @@ describe('ColoringPersistenceService', () => {
       }
       return original(p);
     };
-    service.schedule(progress({ head: '#ff0000' }));
+    service.schedule(progress(['head']));
     const flushing = service.flush();
-    service.schedule(progress({ head: '#0000ff' }));
+    service.schedule(progress(['head', 'tail']));
     release();
     await flushing;
     await service.flush();
-    expect(repo.store.get('cat-01')!.fills).toEqual({ head: '#0000ff' });
+    expect(repo.store.get('cat-01')!.completedRegions).toEqual(['head', 'tail']);
   });
 
   it('si falla, informa el error y reintenta en el siguiente flush', async () => {
@@ -70,14 +71,14 @@ describe('ColoringPersistenceService', () => {
       throw new Error('disco lleno');
     };
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    service.schedule(progress({ head: '#ff0000' }));
+    service.schedule(progress(['head']));
     await service.flush();
     expect(service.status()).toBe('error');
     expect(service.lastError()).toBe('disco lleno');
     repo.save = original;
     await service.flush();
     expect(service.status()).toBe('saved');
-    expect(repo.store.get('cat-01')!.fills).toEqual({ head: '#ff0000' });
+    expect(repo.store.get('cat-01')!.completedRegions).toEqual(['head']);
     spy.mockRestore();
   });
 });

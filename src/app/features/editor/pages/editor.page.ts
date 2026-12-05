@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, effect, inject, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import {
   AlertController,
   IonBackButton,
@@ -11,14 +11,24 @@ import {
   ViewWillLeave,
 } from '@ionic/angular';
 import { ColoringPersistenceService } from '../../../core/persistence/coloring-persistence.service';
-import { RegionId } from '../../../domain/models/artwork.model';
+import { HapticsService } from '../../../core/platform/haptics.service';
+import { contrastingInk } from '../../../domain/color/color';
+import { ColorId, ColoringColor, HexColor, RegionId } from '../../../domain/models/artwork.model';
 import { ColoringCanvasComponent } from '../components/coloring-canvas/coloring-canvas.component';
 import { EditorToolbarComponent } from '../components/editor-toolbar/editor-toolbar.component';
-import { PaletteBarComponent } from '../components/palette-bar/palette-bar.component';
+import { PaletteAttention, PaletteBarComponent } from '../components/palette-bar/palette-bar.component';
 import { ColoringSessionService } from '../services/coloring-session.service';
 import { HistoryService } from '../services/history.service';
 import { PaletteService } from '../services/palette.service';
 import { RegionSelectionService } from '../services/region-selection.service';
+
+/** Indicación breve tras tocar una región con un número/color que no le corresponde. */
+interface RegionHint {
+  readonly regionName: string;
+  readonly required: ColoringColor;
+}
+
+const HINT_DURATION_MS = 3000;
 
 /** Pantalla del editor. Contenedor delgado: compone los componentes y delega en la sesión. */
 @Component({
@@ -47,8 +57,15 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
   protected readonly session = inject(ColoringSessionService);
   protected readonly palette = inject(PaletteService);
   protected readonly persistence = inject(ColoringPersistenceService);
+  private readonly haptics = inject(HapticsService);
   private readonly alerts = inject(AlertController);
   private readonly canvas = viewChild(ColoringCanvasComponent);
+
+  protected readonly hint = signal<RegionHint | null>(null);
+  protected readonly attention = signal<PaletteAttention | null>(null);
+  protected readonly progressPercent = computed(() => Math.round(this.session.progress() * 100));
+  private hintTimer: ReturnType<typeof setTimeout> | null = null;
+  private attentionNonce = 0;
 
   constructor() {
     effect(() => {
@@ -57,14 +74,39 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
   }
 
   onRegionTap(regionId: RegionId): void {
-    this.session.fillRegion(regionId);
+    const outcome = this.session.tapRegion(regionId);
+    switch (outcome.kind) {
+      case 'filled':
+        this.clearHint();
+        this.haptics.success();
+        break;
+      case 'wrong-color':
+        // La región no cambia: aviso discreto e indicación del número que necesita.
+        this.canvas()?.flashError(regionId);
+        this.haptics.warning();
+        this.showHint(regionId, outcome.required);
+        break;
+      case 'already-completed':
+      case 'erased':
+      case 'ignored':
+        break;
+    }
   }
 
-  async onColorAdd(color: string): Promise<void> {
-    try {
-      await this.palette.addColor(color);
-    } catch (error) {
-      console.error('[editor] No se pudo añadir el color', error);
+  onColorSelect(colorId: ColorId): void {
+    this.session.selectColor(colorId);
+    this.clearHint();
+  }
+
+  inkFor(color: HexColor): HexColor {
+    return contrastingInk(color);
+  }
+
+  /** Selecciona el número que necesita la última región tocada. */
+  useHintColor(): void {
+    const hint = this.hint();
+    if (hint) {
+      this.onColorSelect(hint.required.id);
     }
   }
 
@@ -80,12 +122,9 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
     await alert.present();
   }
 
-  zoomIn(): void {
-    this.canvas()?.zoomBy(1.5);
-  }
-
-  zoomOut(): void {
-    this.canvas()?.zoomBy(1 / 1.5);
+  toggleErase(): void {
+    this.session.setTool(this.session.tool() === 'erase' ? 'fill' : 'erase');
+    this.clearHint();
   }
 
   fit(): void {
@@ -101,6 +140,25 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearHint();
     void this.session.flush();
+  }
+
+  private showHint(regionId: RegionId, required: ColoringColor): void {
+    const region = this.session.regions().find((r) => r.id === regionId);
+    this.hint.set({ regionName: region?.name ?? regionId, required });
+    this.attention.set({ colorId: required.id, nonce: ++this.attentionNonce });
+    if (this.hintTimer) {
+      clearTimeout(this.hintTimer);
+    }
+    this.hintTimer = setTimeout(() => this.hint.set(null), HINT_DURATION_MS);
+  }
+
+  private clearHint(): void {
+    if (this.hintTimer) {
+      clearTimeout(this.hintTimer);
+      this.hintTimer = null;
+    }
+    this.hint.set(null);
   }
 }

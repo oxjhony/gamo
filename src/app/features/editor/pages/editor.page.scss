@@ -4,9 +4,69 @@
   height: 100%;
 }
 
-.canvas {
+.canvas-area {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+
+  &.is-erasing {
+    cursor: crosshair;
+  }
+}
+
+// Capa de avisos sobre el lienzo: no intercepta toques salvo en sus botones.
+.feedback {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  background: rgba(30, 30, 30, 0.85);
+  color: #fff;
+  font-size: 13px;
+
+  &.done {
+    padding: 6px 14px;
+    background: var(--ion-color-success, #2dd36f);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  button {
+    pointer-events: auto;
+    border: 0;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-weight: 600;
+    background: #fff;
+    color: #222;
+  }
+}
+
+.hint-chip {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  font-weight: 700;
 }
 
 .progress {
