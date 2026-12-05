@@ -1,0 +1,46 @@
+:host {
+  display: block;
+  background: var(--ion-background-color, #fff);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.palette {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px calc(10px + var(--ion-safe-area-bottom, 0px));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.swatch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 22px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+
+  &.is-selected {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 3px var(--ion-background-color, #fff), 0 0 0 5px var(--ion-color-primary, #3880ff);
+  }
+}
+
+.add {
+  background: transparent;
+  border-style: dashed;
+  color: var(--ion-text-color, #222);
+}
+
+.picker {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}

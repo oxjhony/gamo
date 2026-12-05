@@ -1,0 +1,58 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/home" text="" aria-label="Volver"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ session.artwork()?.definition?.title ?? 'Cargando…' }}</ion-title>
+    @if (session.status() === 'ready') {
+      <ion-buttons slot="end">
+        <span class="progress" data-testid="progress" aria-label="Regiones coloreadas">
+          {{ session.coloredRegions() }}/{{ session.totalRegions() }}
+        </span>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [scrollY]="false">
+  @switch (session.status()) {
+    @case ('ready') {
+      <div class="layout">
+        <app-coloring-canvas
+          class="canvas"
+          [artwork]="session.artwork()!"
+          [colors]="session.colors()"
+          (regionTap)="onRegionTap($event)"
+        />
+        <app-editor-toolbar
+          [canUndo]="session.canUndo()"
+          [canRedo]="session.canRedo()"
+          [canReset]="session.canReset()"
+          [saveStatus]="persistence.status()"
+          (undo)="session.undo()"
+          (redo)="session.redo()"
+          (resetRequest)="confirmReset()"
+          (zoomIn)="zoomIn()"
+          (zoomOut)="zoomOut()"
+          (fit)="fit()"
+        />
+        <app-palette-bar
+          [colors]="palette.colors()"
+          [selected]="palette.selected()"
+          (colorSelect)="palette.select($event)"
+          (colorAdd)="onColorAdd($event)"
+        />
+      </div>
+    }
+    @case ('error') {
+      <div class="message" role="alert">
+        <p>No se pudo abrir la ilustración.</p>
+        <p class="detail">{{ session.error() }}</p>
+        <button type="button" (click)="retry()">Reintentar</button>
+      </div>
+    }
+    @default {
+      <div class="message"><ion-spinner aria-label="Cargando"></ion-spinner></div>
+    }
+  }
+</ion-content>

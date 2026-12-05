@@ -1,0 +1,23 @@
+<div class="palette" role="radiogroup" aria-label="Paleta de colores" data-testid="palette">
+  @for (color of colors(); track color) {
+    <button
+      type="button"
+      class="swatch"
+      role="radio"
+      [class.is-selected]="color === selected()"
+      [attr.aria-checked]="color === selected()"
+      [attr.aria-label]="'Color ' + color"
+      [attr.data-color]="color"
+      [style.background-color]="color"
+      (click)="colorSelect.emit(color)"
+    >
+      @if (color === selected()) {
+        <ion-icon name="checkmark" aria-hidden="true" [style.color]="ink(color)"></ion-icon>
+      }
+    </button>
+  }
+  <label class="swatch add" aria-label="Añadir color" data-testid="add-color">
+    <ion-icon name="add" aria-hidden="true"></ion-icon>
+    <input type="color" class="picker" data-testid="color-picker" (change)="onPick($event)" />
+  </label>
+</div>

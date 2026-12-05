@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "artworks": [
+    {
+      "id": "cat-01",
+      "title": "Gato",
+      "svg": "assets/artworks/cat-01/art.svg",
+      "meta": "assets/artworks/cat-01/meta.json"
+    }
+  ]
+}
