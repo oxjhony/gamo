@@ -1,0 +1,45 @@
+{
+  "id": "escudo-foto-01",
+  "title": "Escudo Once Caldas (foto)",
+  "description": "Foto del escudo sobre asfalto. Cada región pintada revela la foto original a color.",
+  "outDir": "src/assets/artworks/escudo-foto-01",
+  "photo": "photo.png",
+  "colors": [
+    {
+      "id": "black",
+      "name": "Negro",
+      "seed": "#202020"
+    },
+    {
+      "id": "green",
+      "name": "Verde",
+      "seed": "#2f8f3f"
+    },
+    {
+      "id": "white",
+      "name": "Blanco",
+      "seed": "#6e6e6e"
+    },
+    {
+      "id": "red",
+      "name": "Rojo",
+      "seed": "#c42f2a"
+    },
+    {
+      "id": "blue",
+      "name": "Azul",
+      "seed": "#2c3c9c"
+    },
+    {
+      "id": "gold",
+      "name": "Dorado",
+      "seed": "#e0b030"
+    }
+  ],
+  "options": {
+    "blurRadius": 2,
+    "blurPasses": 2,
+    "minArea": 180,
+    "minThickness": 4
+  }
+}

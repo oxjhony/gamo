@@ -65,6 +65,16 @@ export interface ColoringRegion extends RegionDefinition {
   readonly isCompleted: boolean;
 }
 
+/**
+ * Foto de una ilustración de tipo "revelar la imagen".
+ * Al empezar se muestra desteñida; cada región completada deja ver la foto a color recortada con su forma.
+ * Requisito: las regiones no se solapan (cada punto pertenece a una sola) y no tienen `transform` heredados.
+ */
+export interface ArtworkPhoto {
+  /** Ruta relativa dentro de la carpeta de la ilustración: `assets/artworks/<id>/<archivo>.png|jpg|webp`. */
+  readonly src: string;
+}
+
 export interface ArtworkDefinition {
   readonly id: ArtworkId;
   /** Se incrementa cuando cambian las regiones o la paleta. */
@@ -72,6 +82,8 @@ export interface ArtworkDefinition {
   readonly title: string;
   readonly description: string;
   readonly viewBox: ViewBox;
+  /** Si existe, la ilustración revela esta foto en lugar de rellenar con colores planos. */
+  readonly photo?: ArtworkPhoto;
   readonly palette: ColoringPalette;
   /** Regiones en orden de dibujo (de atrás hacia delante). */
   readonly regions: readonly RegionDefinition[];

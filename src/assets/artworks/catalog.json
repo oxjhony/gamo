@@ -6,6 +6,19 @@
       "title": "Gato",
       "svg": "assets/artworks/cat-01/art.svg",
       "meta": "assets/artworks/cat-01/meta.json"
+    },
+    {
+      "id": "escudo-01",
+      "title": "Escudo Once Caldas",
+      "svg": "assets/artworks/escudo-01/art.svg",
+      "meta": "assets/artworks/escudo-01/meta.json"
+    },
+    {
+      "id": "escudo-foto-01",
+      "title": "Escudo Once Caldas (foto)",
+      "svg": "assets/artworks/escudo-foto-01/art.svg",
+      "meta": "assets/artworks/escudo-foto-01/meta.json",
+      "thumbnail": "assets/artworks/escudo-foto-01/photo.png"
     }
   ]
 }

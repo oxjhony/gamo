@@ -156,4 +156,20 @@ describe('parseArtwork', () => {
       ),
     ).toThrow(/viewBox/);
   });
+
+  it('acepta una foto de la carpeta de la ilustración y rechaza rutas externas', () => {
+    const ok = parseArtwork('a', meta({ photo: { src: 'assets/artworks/a/photo.png' } }), twoRegions);
+    expect(ok.definition.photo).toEqual({ src: 'assets/artworks/a/photo.png' });
+    expect(parseArtwork('a', meta(), twoRegions).definition.photo).toBeUndefined();
+
+    for (const src of [
+      'https://example.com/a.png',
+      'assets/artworks/otra/photo.png',
+      'assets/artworks/a/../otra/photo.png',
+      'assets/artworks/a/photo.svg',
+      'javascript:alert(1)',
+    ]) {
+      expect(problemsOf(() => parseArtwork('a', meta({ photo: { src } }), twoRegions))).toContain('"photo.src"');
+    }
+  });
 });

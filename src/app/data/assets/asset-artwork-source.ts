@@ -13,11 +13,17 @@ export class AssetArtworkSource implements ArtworkSource {
       throw new Error('catalog.json no contiene una lista "artworks"');
     }
     return list.map((item: Record<string, unknown>) => {
-      const { id, title, svg, meta } = item;
-      if (typeof id !== 'string' || typeof title !== 'string' || typeof svg !== 'string' || typeof meta !== 'string') {
+      const { id, title, svg, meta, thumbnail } = item;
+      if (
+        typeof id !== 'string' ||
+        typeof title !== 'string' ||
+        typeof svg !== 'string' ||
+        typeof meta !== 'string' ||
+        (thumbnail !== undefined && typeof thumbnail !== 'string')
+      ) {
         throw new Error(`Entrada de catálogo no válida: ${JSON.stringify(item)}`);
       }
-      return { id, title, svg, meta };
+      return { id, title, svg, meta, ...(thumbnail ? { thumbnail } : {}) };
     });
   }
 

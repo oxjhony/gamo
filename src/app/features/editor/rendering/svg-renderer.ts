@@ -7,6 +7,7 @@ import {
   Point,
   RegionDefinition,
   RegionId,
+  ViewBox,
 } from '../../../domain/models/artwork.model';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -29,11 +30,17 @@ interface AppliedState {
  * - Añade una capa independiente de etiquetas numéricas, encima de rellenos y contornos,
  *   que no intercepta toques (`pointer-events: none`).
  * - Al sincronizar, solo toca los nodos cuyo estado cambió.
+ * - Ilustraciones con foto ("revelar la imagen"): debajo de las regiones, que quedan transparentes,
+ *   se dibuja la foto desteñida y, encima, la foto a color recortada por un `<clipPath>` que
+ *   contiene una copia de cada región completada.
  */
 export class SvgRenderer {
   private svg: SVGSVGElement | null = null;
   private readonly regions = new Map<RegionId, RenderedRegion>();
   private readonly applied = new Map<RegionId, AppliedState>();
+  /** Solo en ilustraciones con foto: el recorte que deja ver la foto a color. */
+  private revealClip: SVGClipPathElement | null = null;
+  private readonly revealShapes = new Map<RegionId, Element>();
 
   get root(): SVGSVGElement | null {
     return this.svg;
@@ -50,6 +57,10 @@ export class SvgRenderer {
     svg.setAttribute('role', 'group');
     svg.setAttribute('aria-label', definition.title);
     svg.classList.add('artwork-svg');
+
+    if (definition.photo) {
+      this.mountPhotoLayers(svg, definition.id, definition.photo.src, definition.viewBox);
+    }
 
     const colors = new Map(definition.palette.colors.map((c) => [c.id, c]));
     const defs = new Map(definition.regions.map((r) => [r.id, r]));
@@ -123,6 +134,7 @@ export class SvgRenderer {
         );
         // Número completado: se oculta.
         region.label.classList.toggle('is-completed', isCompleted);
+        this.setRevealed(id, region.el, isCompleted);
         if (prev) {
           changed.push(id);
         }
@@ -169,6 +181,71 @@ export class SvgRenderer {
     this.svg = null;
     this.regions.clear();
     this.applied.clear();
+    this.revealClip = null;
+    this.revealShapes.clear();
+  }
+
+  /** Capas de foto al fondo del SVG: base desteñida y foto a color recortada por las regiones completadas. */
+  private mountPhotoLayers(svg: SVGSVGElement, artworkId: string, src: string, vb: ViewBox): void {
+    const doc = svg.ownerDocument;
+    svg.classList.add('is-photo');
+    const clipId = `photo-reveal-${artworkId}`;
+    const clip = doc.createElementNS(SVG_NS, 'clipPath') as SVGClipPathElement;
+    clip.setAttribute('id', clipId);
+
+    const image = (cls: string): Element => {
+      const img = doc.createElementNS(SVG_NS, 'image');
+      img.setAttribute('class', cls);
+      img.setAttribute('href', src);
+      img.setAttribute('x', String(vb.x));
+      img.setAttribute('y', String(vb.y));
+      img.setAttribute('width', String(vb.width));
+      img.setAttribute('height', String(vb.height));
+      img.setAttribute('preserveAspectRatio', 'none');
+      img.setAttribute('pointer-events', 'none');
+      img.setAttribute('aria-hidden', 'true');
+      return img;
+    };
+    const base = image('photo-base');
+    const color = image('photo-color');
+    color.setAttribute('clip-path', `url(#${clipId})`);
+
+    // Al principio del documento: todo lo demás (regiones, contornos, números) queda encima.
+    const first = svg.firstChild;
+    svg.insertBefore(clip, first);
+    svg.insertBefore(base, first);
+    svg.insertBefore(color, first);
+    this.revealClip = clip;
+  }
+
+  /** Añade o quita la copia de la región en el recorte de la foto a color. */
+  private setRevealed(id: RegionId, el: SVGGraphicsElement, revealed: boolean): void {
+    if (!this.revealClip) {
+      return;
+    }
+    const existing = this.revealShapes.get(id);
+    if (!revealed) {
+      existing?.remove();
+      this.revealShapes.delete(id);
+      return;
+    }
+    if (existing) {
+      return;
+    }
+    const shape = el.ownerDocument.createElementNS(SVG_NS, el.localName);
+    for (const name of SHAPE_ATTRIBUTES) {
+      const value = el.getAttribute(name);
+      if (value !== null) {
+        shape.setAttribute(name, value);
+      }
+    }
+    // En un clipPath manda clip-rule, no fill-rule. Se hereda del grupo si la región no lo declara.
+    const rule = el.closest('[fill-rule]')?.getAttribute('fill-rule');
+    if (rule) {
+      shape.setAttribute('clip-rule', rule);
+    }
+    this.revealClip.appendChild(shape);
+    this.revealShapes.set(id, shape);
   }
 
   /**
@@ -263,6 +340,9 @@ export class SvgRenderer {
     return vb && vb.width > 0 ? { x: vb.x + vb.width / 2, y: vb.y + vb.height / 2 } : { x: 0, y: 0 };
   }
 }
+
+/** Atributos de geometría que se copian al recorte de la foto. */
+const SHAPE_ATTRIBUTES = ['d', 'x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'points', 'transform'];
 
 function canTestGeometry(el: SVGGraphicsElement): boolean {
   return typeof (el as SVGGeometryElement).isPointInFill === 'function' && typeof DOMPoint === 'function';

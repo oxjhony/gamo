@@ -1,0 +1,48 @@
+{
+  "id": "escudo-foto-01",
+  "version": 1,
+  "title": "Escudo Once Caldas (foto)",
+  "description": "Foto del escudo sobre asfalto. Cada región pintada revela la foto original a color.",
+  "photo": { "src": "assets/artworks/escudo-foto-01/photo.png" },
+  "palette": {
+    "id": "escudo-foto-01-palette",
+    "colors": [
+      { "id": "black", "number": 1, "name": "Negro", "hex": "#171716" },
+      { "id": "green", "number": 2, "name": "Verde", "hex": "#0b460c" },
+      { "id": "white", "number": 3, "name": "Blanco", "hex": "#9a9a9b" },
+      { "id": "red", "number": 4, "name": "Rojo", "hex": "#5c0708" },
+      { "id": "blue", "number": 5, "name": "Azul", "hex": "#0e103d" },
+      { "id": "gold", "number": 6, "name": "Dorado", "hex": "#7d6014" }
+    ]
+  },
+  "regions": [
+    { "id": "black-1", "name": "Zona negro 1", "number": 1, "colorId": "black", "initialColor": "#ffffff", "labelPosition": {"x": 108.5, "y": 141.5}, "labelSize": 26 },
+    { "id": "black-2", "name": "Zona negro 2", "number": 1, "colorId": "black", "initialColor": "#ffffff", "labelPosition": {"x": 602.5, "y": 247.5}, "labelSize": 26 },
+    { "id": "red-1", "name": "Zona rojo 1", "number": 4, "colorId": "red", "initialColor": "#ffffff", "labelPosition": {"x": 447.5, "y": 61.5}, "labelSize": 26 },
+    { "id": "green-1", "name": "Zona verde 1", "number": 2, "colorId": "green", "initialColor": "#ffffff", "labelPosition": {"x": 262.5, "y": 46.5}, "labelSize": 26 },
+    { "id": "black-3", "name": "Zona negro 3", "number": 1, "colorId": "black", "initialColor": "#ffffff", "labelPosition": {"x": 379.5, "y": 376.5}, "labelSize": 24 },
+    { "id": "white-1", "name": "Zona blanco 1", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 354.5, "y": 267.5}, "labelSize": 26 },
+    { "id": "blue-1", "name": "Zona azul 1", "number": 5, "colorId": "blue", "initialColor": "#ffffff", "labelPosition": {"x": 355.5, "y": 341.5}, "labelSize": 22 },
+    { "id": "red-2", "name": "Zona rojo 2", "number": 4, "colorId": "red", "initialColor": "#ffffff", "labelPosition": {"x": 428.5, "y": 259.5}, "labelSize": 26 },
+    { "id": "green-2", "name": "Zona verde 2", "number": 2, "colorId": "green", "initialColor": "#ffffff", "labelPosition": {"x": 283.5, "y": 260.5}, "labelSize": 26 },
+    { "id": "white-2", "name": "Zona blanco 2", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 376.5, "y": 56.5}, "labelSize": 25 },
+    { "id": "white-3", "name": "Zona blanco 3", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 331.5, "y": 21.5}, "labelSize": 24 },
+    { "id": "blue-2", "name": "Zona azul 2", "number": 5, "colorId": "blue", "initialColor": "#ffffff", "labelPosition": {"x": 355.5, "y": 169.5}, "labelSize": 7 },
+    { "id": "white-4", "name": "Zona blanco 4", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 332.5, "y": 176.5}, "labelSize": 14 },
+    { "id": "white-5", "name": "Zona blanco 5", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 367.5, "y": 420.5}, "labelSize": 16 },
+    { "id": "gold-1", "name": "Zona dorado 1", "number": 6, "colorId": "gold", "initialColor": "#ffffff", "labelPosition": {"x": 353.5, "y": 90.5}, "labelSize": 17 },
+    { "id": "white-6", "name": "Zona blanco 6", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 357.5, "y": 200.5}, "labelSize": 14 },
+    { "id": "black-4", "name": "Zona negro 4", "number": 1, "colorId": "black", "initialColor": "#ffffff", "labelPosition": {"x": 390.5, "y": 13.5}, "labelSize": 9 },
+    { "id": "green-3", "name": "Zona verde 3", "number": 2, "colorId": "green", "initialColor": "#ffffff", "labelPosition": {"x": 310.5, "y": 198.5}, "labelSize": 11 },
+    { "id": "black-5", "name": "Zona negro 5", "number": 1, "colorId": "black", "initialColor": "#ffffff", "labelPosition": {"x": 379.5, "y": 105.5}, "labelSize": 9 },
+    { "id": "white-7", "name": "Zona blanco 7", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 327.5, "y": 410.5}, "labelSize": 9 },
+    { "id": "white-8", "name": "Zona blanco 8", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 299.5, "y": 356.5}, "labelSize": 6 },
+    { "id": "white-9", "name": "Zona blanco 9", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 426.5, "y": 324.5}, "labelSize": 10 },
+    { "id": "white-10", "name": "Zona blanco 10", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 331.5, "y": 325.5}, "labelSize": 9 },
+    { "id": "green-4", "name": "Zona verde 4", "number": 2, "colorId": "green", "initialColor": "#ffffff", "labelPosition": {"x": 224.5, "y": 421.5}, "labelSize": 7 },
+    { "id": "white-11", "name": "Zona blanco 11", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 541.5, "y": 66.5}, "labelSize": 7 },
+    { "id": "white-12", "name": "Zona blanco 12", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 378.5, "y": 323.5}, "labelSize": 8 },
+    { "id": "white-13", "name": "Zona blanco 13", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 284.5, "y": 326.5}, "labelSize": 8 },
+    { "id": "white-14", "name": "Zona blanco 14", "number": 3, "colorId": "white", "initialColor": "#ffffff", "labelPosition": {"x": 542.5, "y": 97.5}, "labelSize": 7 }
+  ]
+}

@@ -16,7 +16,7 @@ export class ArtworkService {
 
   async listArtworks(): Promise<ArtworkSummary[]> {
     const entries = await this.loadEntries();
-    return entries.map((e) => ({ id: e.id, title: e.title, thumbnailUrl: e.svg }));
+    return entries.map((e) => ({ id: e.id, title: e.title, thumbnailUrl: e.thumbnail ?? e.svg }));
   }
 
   /** Carga una ilustración. Si falla, no se cachea, para permitir reintentar. */

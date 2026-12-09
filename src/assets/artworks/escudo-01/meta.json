@@ -1,0 +1,36 @@
+{
+  "id": "escudo-01",
+  "version": 1,
+  "title": "Escudo Once Caldas",
+  "description": "Escudo tricolor con letras OC entrelazadas, estrella dorada y banda azul con cuatro estrellas. 17 regiones y 6 números.",
+  "palette": {
+    "id": "escudo-01-palette",
+    "colors": [
+      { "id": "green", "number": 1, "name": "Verde", "hex": "#1e9e4a" },
+      { "id": "white", "number": 2, "name": "Blanco", "hex": "#f4f4ef" },
+      { "id": "red", "number": 3, "name": "Rojo", "hex": "#d62828" },
+      { "id": "blue", "number": 4, "name": "Azul", "hex": "#2b3a9e" },
+      { "id": "gold", "number": 5, "name": "Dorado", "hex": "#f2b705" },
+      { "id": "black", "number": 6, "name": "Negro", "hex": "#2b2b2b" }
+    ]
+  },
+  "regions": [
+    { "id": "bg-left", "name": "Fondo izquierdo", "number": 6, "colorId": "black", "initialColor": "#ffffff", "labelPosition": { "x": 60, "y": 200 }, "labelSize": 20 },
+    { "id": "bg-right", "name": "Fondo derecho", "number": 6, "colorId": "black", "initialColor": "#ffffff", "labelPosition": { "x": 340, "y": 200 }, "labelSize": 20 },
+    { "id": "stripe-green", "name": "Franja verde", "number": 1, "colorId": "green", "initialColor": "#ffffff", "labelPosition": { "x": 153, "y": 40 }, "labelSize": 14 },
+    { "id": "stripe-white", "name": "Franja blanca", "number": 2, "colorId": "white", "initialColor": "#ffffff", "labelPosition": { "x": 200, "y": 378 }, "labelSize": 14 },
+    { "id": "stripe-red", "name": "Franja roja", "number": 3, "colorId": "red", "initialColor": "#ffffff", "labelPosition": { "x": 247, "y": 40 }, "labelSize": 14 },
+    { "id": "star-top", "name": "Estrella dorada", "number": 5, "colorId": "gold", "initialColor": "#ffffff", "labelPosition": { "x": 200, "y": 50 }, "labelSize": 9 },
+    { "id": "shield-border", "name": "Borde del escudo", "number": 2, "colorId": "white", "initialColor": "#ffffff", "labelPosition": { "x": 200, "y": 266 }, "labelSize": 8 },
+    { "id": "shield-green", "name": "Tercio verde del escudo", "number": 1, "colorId": "green", "initialColor": "#ffffff", "labelPosition": { "x": 141, "y": 115 }, "labelSize": 14 },
+    { "id": "shield-white", "name": "Tercio blanco del escudo", "number": 2, "colorId": "white", "initialColor": "#ffffff", "labelPosition": { "x": 200, "y": 115 }, "labelSize": 14 },
+    { "id": "shield-red", "name": "Tercio rojo del escudo", "number": 3, "colorId": "red", "initialColor": "#ffffff", "labelPosition": { "x": 259, "y": 115 }, "labelSize": 14 },
+    { "id": "letter-o", "name": "Letra O", "number": 4, "colorId": "blue", "initialColor": "#ffffff", "labelPosition": { "x": 136, "y": 180 }, "labelSize": 9 },
+    { "id": "letter-c", "name": "Letra C", "number": 4, "colorId": "blue", "initialColor": "#ffffff", "labelPosition": { "x": 230, "y": 216 }, "labelSize": 9 },
+    { "id": "band", "name": "Banda azul", "number": 4, "colorId": "blue", "initialColor": "#ffffff", "labelPosition": { "x": 124, "y": 296 }, "labelSize": 11 },
+    { "id": "band-star-1", "name": "Estrella 1 de la banda", "number": 2, "colorId": "white", "initialColor": "#ffffff", "labelPosition": { "x": 150, "y": 296 }, "labelSize": 7 },
+    { "id": "band-star-2", "name": "Estrella 2 de la banda", "number": 2, "colorId": "white", "initialColor": "#ffffff", "labelPosition": { "x": 183, "y": 296 }, "labelSize": 7 },
+    { "id": "band-star-3", "name": "Estrella 3 de la banda", "number": 2, "colorId": "white", "initialColor": "#ffffff", "labelPosition": { "x": 217, "y": 296 }, "labelSize": 7 },
+    { "id": "band-star-4", "name": "Estrella 4 de la banda", "number": 2, "colorId": "white", "initialColor": "#ffffff", "labelPosition": { "x": 250, "y": 296 }, "labelSize": 7 }
+  ]
+}

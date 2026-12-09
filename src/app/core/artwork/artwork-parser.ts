@@ -2,6 +2,7 @@ import { isHexColor, normalizeHex } from '../../domain/color/color';
 import {
   ArtworkDefinition,
   ArtworkId,
+  ArtworkPhoto,
   ColoringColor,
   ColoringPalette,
   LoadedArtwork,
@@ -101,6 +102,7 @@ export class ArtworkFormatError extends Error {
  * - Cada región referencia un color existente y muestra el mismo número que ese color.
  * - Cada color de la paleta lo usa al menos una región.
  * - Las posiciones de etiqueta, si se indican, están dentro del viewBox.
+ * - La foto, si se indica, es una imagen de la carpeta de la propia ilustración (nunca una URL externa).
  */
 export function parseArtwork(artworkId: ArtworkId, rawMeta: unknown, rawSvg: string): LoadedArtwork {
   const problems: string[] = [];
@@ -185,6 +187,7 @@ function readMeta(artworkId: ArtworkId, raw: unknown, problems: string[]): MetaW
     problems.push('Falta "title"');
   }
 
+  const photo = readPhoto(artworkId, data['photo'], problems);
   const palette = readPalette(artworkId, data['palette'], problems);
   const colorsById = new Map(palette.colors.map((c) => [c.id, c]));
 
@@ -266,12 +269,29 @@ function readMeta(artworkId: ArtworkId, raw: unknown, problems: string[]): MetaW
     version: Number.isInteger(version) ? (version as number) : 1,
     title,
     description: typeof data['description'] === 'string' ? data['description'] : '',
+    ...(photo ? { photo } : {}),
     palette,
     regions,
   };
 }
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+
+const PHOTO_FILE_PATTERN = /^[a-z0-9][a-z0-9._-]*\.(png|jpe?g|webp)$/i;
+
+/** Solo se aceptan imágenes empaquetadas en la carpeta de la ilustración: sin URLs, rutas absolutas ni `..`. */
+function readPhoto(artworkId: ArtworkId, raw: unknown, problems: string[]): ArtworkPhoto | null {
+  if (raw === undefined) {
+    return null;
+  }
+  const src = raw !== null && typeof raw === 'object' ? (raw as Record<string, unknown>)['src'] : undefined;
+  const prefix = `assets/artworks/${artworkId}/`;
+  if (typeof src !== 'string' || !src.startsWith(prefix) || !PHOTO_FILE_PATTERN.test(src.slice(prefix.length))) {
+    problems.push(`"photo.src" debe ser una imagen png, jpg o webp dentro de "${prefix}"`);
+    return null;
+  }
+  return { src };
+}
 
 function readPalette(artworkId: ArtworkId, raw: unknown, problems: string[]): ColoringPalette {
   const data = (raw ?? {}) as Record<string, unknown>;

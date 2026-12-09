@@ -8,6 +8,8 @@ export interface ArtworkCatalogEntry {
   readonly svg: string;
   /** URL de los metadatos (meta.json). */
   readonly meta: string;
+  /** URL de la miniatura. Si falta, se usa el SVG. */
+  readonly thumbnail?: string;
 }
 
 /**
