@@ -1,0 +1,81 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="home-toolbar">
+    <div class="brand">
+      <app-logo [size]="36" />
+      <div class="brand-text">
+        <span class="brand-name">gamiColor</span>
+        <span class="brand-tag">Colorea por números, a tu ritmo</span>
+      </div>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="app-page">
+  @switch (library.status()) {
+    @case ('error') {
+      <app-empty-state icon="alert-circle-outline" [alert]="true" heading="No se pudo cargar el catálogo" [message]="library.error() ?? ''">
+        <ion-button shape="round" (click)="retry()">Reintentar</ion-button>
+      </app-empty-state>
+    }
+    @case ('ready') {
+      <!-- Resumen del progreso real del usuario -->
+      @if (library.stats(); as s) {
+        @if (s.coloredRegions > 0) {
+          <a class="summary" routerLink="/profile" data-testid="home-summary">
+            <app-progress-ring [value]="s.overallProgress" [size]="52" [stroke]="6" [showLabel]="true" style="--ring-font: 14px" />
+            <span class="summary-text">
+              <strong>{{ s.completedArtworks }} de {{ s.totalArtworks }} dibujos terminados</strong>
+              <span>{{ s.coloredRegions }} regiones coloreadas en total</span>
+            </span>
+          </a>
+        }
+      }
+
+      @if (library.featured().length > 0) {
+        <app-section-header heading="Destacadas" />
+        <div class="carousel hero-carousel" data-testid="home-featured">
+          @for (entry of library.featured(); track entry.artwork.id; let i = $index) {
+            <app-artwork-card class="hero-item app-enter" [style.--i]="i" [entry]="entry" variant="hero" [categoryTitle]="categoryTitle(entry.artwork.categoryId)" />
+          }
+        </div>
+      }
+
+      <app-section-header heading="Categorías" link="/categories" />
+      <div class="carousel chips" data-testid="home-categories">
+        @for (summary of library.categorySummaries(); track summary.category.id) {
+          <a class="chip" [routerLink]="['/categories', summary.category.id]" [style.--accent]="visual(summary.category.id).color">
+            <span class="chip-icon"><ion-icon [name]="visual(summary.category.id).icon" aria-hidden="true"></ion-icon></span>
+            <span class="chip-label">{{ summary.category.title }}</span>
+            <span class="chip-count">{{ summary.artworkCount }}</span>
+          </a>
+        }
+      </div>
+
+      <app-section-header heading="Dibujos recientes" subtitle="Retoma donde lo dejaste" [link]="library.recent().length ? '/gallery' : null" />
+      @if (library.recent().length > 0) {
+        <div class="carousel tiles" data-testid="home-recent">
+          @for (entry of library.recent(); track entry.artwork.id; let i = $index) {
+            <app-artwork-card class="tile-item app-enter" [style.--i]="i" [entry]="entry" />
+          }
+        </div>
+      } @else {
+        <p class="inline-empty" data-testid="home-recent-empty">Aún no has abierto ningún dibujo. ¡Elige uno para empezar!</p>
+      }
+
+      <app-section-header heading="Recomendados para ti" subtitle="Según lo que más coloreas" />
+      @if (library.recommended().length > 0) {
+        <div class="grid" data-testid="home-recommended">
+          @for (entry of library.recommended(); track entry.artwork.id; let i = $index) {
+            <app-artwork-card class="app-enter" [style.--i]="i" [entry]="entry" />
+          }
+        </div>
+      } @else {
+        <app-empty-state icon="sparkles-outline" heading="¡Has empezado todos los dibujos!" message="Termina los que tienes pendientes en la Galería." />
+      }
+      <div class="bottom-space"></div>
+    }
+    @default {
+      <div class="loading"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
+    }
+  }
+</ion-content>

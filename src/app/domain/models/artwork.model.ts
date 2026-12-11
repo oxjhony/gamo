@@ -6,6 +6,7 @@
 export type ArtworkId = string;
 export type RegionId = string;
 export type ColorId = string;
+export type CategoryId = string;
 
 /** Color en formato hexadecimal normalizado: `#rrggbb` en minúsculas. */
 export type HexColor = `#${string}`;
@@ -95,9 +96,25 @@ export interface LoadedArtwork {
   readonly svgMarkup: string;
 }
 
+/** Categoría del catálogo (Animales, Paisajes…). Se define en catalog.json. */
+export interface Category {
+  readonly id: CategoryId;
+  readonly title: string;
+  readonly description?: string;
+}
+
 /** Entrada ligera del catálogo. No incluye las regiones. */
 export interface ArtworkSummary {
   readonly id: ArtworkId;
   readonly title: string;
   readonly thumbnailUrl: string;
+  readonly categoryId: CategoryId;
+  /** Se muestra en la sección de destacadas de la pantalla de inicio. */
+  readonly featured: boolean;
+}
+
+/** Catálogo completo: categorías e ilustraciones en el orden en que se publican. */
+export interface ArtworkCatalog {
+  readonly categories: readonly Category[];
+  readonly artworks: readonly ArtworkSummary[];
 }

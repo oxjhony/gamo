@@ -247,12 +247,13 @@ test.describe('Persistencia (SQLite)', () => {
     await openCat(page);
     await selectNumber(page, 7);
     await tapRegion(page, 'collar');
-    await page.locator('ion-back-button').click();
-    await expect(page.getByTestId('artwork-cat-01').getByTestId('artwork-progress')).toHaveText(/1\/23/);
+    await page.locator('app-editor ion-back-button').click();
+    const recentCat = page.getByTestId('home-recent').getByTestId('artwork-cat-01');
+    await expect(recentCat.getByTestId('artwork-progress')).toHaveText(/1\/23/);
 
     await page.reload();
-    await expect(page.getByTestId('artwork-cat-01').getByTestId('artwork-progress')).toHaveText(/1\/23/);
-    await page.getByTestId('artwork-cat-01').click();
+    await expect(recentCat.getByTestId('artwork-progress')).toHaveText(/1\/23/);
+    await recentCat.click();
     await waitEditorReady(page);
     await expect(region(page, 'collar')).toHaveAttribute('fill', hexOfNumber(7));
   });

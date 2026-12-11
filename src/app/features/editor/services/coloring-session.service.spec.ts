@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { CAT_ID, FileArtworkSource } from '../../../../testing/cat-artwork';
 import { ARTWORK_SOURCE } from '../../../core/artwork/artwork.tokens';
 import { ColoringPersistenceService } from '../../../core/persistence/coloring-persistence.service';
+import { PreferencesService } from '../../../core/preferences/preferences.service';
 import { PROGRESS_REPOSITORY } from '../../../core/persistence/persistence.tokens';
 import { InMemoryProgressRepository } from '../../../data/in-memory/in-memory.repositories';
 import { ColoringSessionService } from './coloring-session.service';
@@ -239,6 +240,27 @@ describe('ColoringSessionService (coloreado por números)', () => {
     await TestBed.inject(ColoringPersistenceService).flush();
     expect(repo.saveCount).toBe(1);
     expect(repo.store.get(CAT_ID)!.completedRegions).toHaveLength(5);
+  });
+
+  it('guardar ahora escribe el estado actual aunque no haya cambios pendientes', async () => {
+    const { session } = await opened();
+    expect(repo.saveCount).toBe(0);
+    await session.saveNow();
+    expect(repo.saveCount).toBe(1);
+    expect(repo.store.get(CAT_ID)).toMatchObject({ completedCount: 0, totalRegions: 23 });
+  });
+
+  it('guardar ahora informa si la escritura falla', async () => {
+    const { session } = await opened();
+    repo.save = () => Promise.reject(new Error('disco lleno'));
+    await expect(session.saveNow()).rejects.toThrow('disco lleno');
+  });
+
+  it('el resaltado empieza según la preferencia del usuario', async () => {
+    await TestBed.inject(PreferencesService).set('highlightPending', false);
+    const { session } = await opened();
+    expect(session.highlightEnabled()).toBe(false);
+    expect(session.highlightedRegions().size).toBe(0);
   });
 
   it('informa del error si la ilustración no existe', async () => {

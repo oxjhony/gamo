@@ -43,4 +43,15 @@ export const MIGRATIONS: readonly Migration[] = [
       );`,
     ],
   },
+  {
+    // Preferencias del usuario (clave-valor).
+    version: 3,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS app_setting (
+        key         TEXT PRIMARY KEY NOT NULL,
+        value       TEXT NOT NULL,
+        updated_at  INTEGER NOT NULL
+      );`,
+    ],
+  },
 ];

@@ -1,15 +1,19 @@
 :host {
   display: block;
-  background: var(--ion-background-color, #fff);
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .palette {
   display: flex;
-  gap: 8px;
-  padding: 8px 12px calc(8px + var(--ion-safe-area-bottom, 0px));
+  gap: 10px;
+  padding: 6px 14px 8px;
   overflow-x: auto;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .swatch {
@@ -17,44 +21,67 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 2px;
+  gap: 4px;
+  padding: 4px 2px 2px;
   background: none;
   border: 0;
   cursor: pointer;
-  color: var(--ion-text-color, #222);
+  color: var(--app-text, #222);
+  scroll-snap-align: center;
+  transition: opacity 200ms ease;
+
+  &:focus-visible {
+    outline: none;
+
+    .chip {
+      box-shadow: 0 0 0 3px var(--app-surface, #fff), 0 0 0 5px var(--ion-color-primary, #6c5ce7);
+    }
+  }
 }
 
 .chip {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  border: 2px solid rgba(0, 0, 0, 0.15);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.1);
   display: grid;
   place-items: center;
   font-size: 18px;
-  font-weight: 700;
-  transition: transform 120ms ease-out;
+  font-weight: 800;
+  transition:
+    transform 160ms ease-out,
+    box-shadow 160ms ease-out;
 }
 
 .remaining {
   font-size: 11px;
   line-height: 1;
   min-height: 11px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--ion-color-medium, #777);
+  color: var(--app-text-muted, #777);
 }
 
 .swatch.is-selected .chip {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 3px var(--ion-background-color, #fff), 0 0 0 5px var(--ion-color-primary, #3880ff);
+  transform: scale(1.1);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.1),
+    0 0 0 3px var(--app-surface, #fff),
+    0 0 0 5.5px var(--ion-color-primary, #6c5ce7),
+    0 6px 14px rgba(30, 20, 60, 0.22);
 }
 
 .swatch.is-selected .remaining {
-  color: var(--ion-color-primary, #3880ff);
-  font-weight: 700;
+  color: var(--ion-color-primary, #6c5ce7);
+  font-weight: 800;
 }
 
 .swatch.is-completed {
-  opacity: 0.45;
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
+  }
 }

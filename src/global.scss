@@ -33,5 +33,81 @@
  */
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import "@ionic/angular/css/palettes/dark.system.css";
+/* El tema (sistema/claro/oscuro) lo decide ThemeService con la clase .ion-palette-dark. */
+@import "@ionic/angular/css/palettes/dark.class.css";
+/* @import "@ionic/angular/css/palettes/dark.system.css"; */
+
+/* ---------------------------------------------------------------------------
+ * Estilos comunes de gamiColor
+ * ------------------------------------------------------------------------- */
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Pantallas con pestañas: fondo y barras del mismo tono, sin bordes duros. */
+.app-page {
+  --background: var(--app-bg);
+}
+
+.page-toolbar {
+  --background: var(--app-bg);
+  --border-width: 0;
+
+  ion-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Navegación inferior. */
+.app-tab-bar {
+  --background: var(--app-surface);
+  --border: 0;
+  --color: var(--app-text-muted);
+  --color-selected: var(--ion-color-primary);
+  box-shadow: 0 -4px 20px rgba(30, 20, 60, 0.07);
+  padding-top: 4px;
+
+  ion-tab-button {
+    --ripple-color: var(--ion-color-primary);
+    font-weight: 600;
+  }
+}
+
+/* En pantallas anchas el contenido no se estira hasta los bordes. */
+@media (min-width: 1024px) {
+  .app-page::part(scroll) {
+    padding-left: max(0px, calc((100% - 1040px) / 2));
+    padding-right: max(0px, calc((100% - 1040px) / 2));
+  }
+}
+
+/* Entrada escalonada y discreta de tarjetas: style="--i: n". */
+.app-enter {
+  animation: app-fade-up 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 40ms);
+}
+
+@keyframes app-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-enter {
+    animation: none;
+  }
+}
+
+.app-toast {
+  --border-radius: 14px;
+  font-weight: 600;
+}

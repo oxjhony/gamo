@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -35,7 +36,14 @@
         </provider>
     </application>
 
-    <!-- Permissions -->
-
+    <!-- Permisos.
+         INTERNET: lo usa Capacitor para la recarga en vivo durante el desarrollo; la app no descarga nada
+         (catálogo, ilustraciones y base de datos son locales).
+         VIBRATE: lo añade @capacitor/haptics (retroalimentación al acertar o fallar un color). -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- androidx.biometric (dependencia de @capacitor-community/sqlite) declara estos permisos para
+         bases de datos cifradas con huella. gamiColor no usa cifrado ni biometría: se quitan. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
 </manifest>

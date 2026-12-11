@@ -19,6 +19,9 @@ import { Viewport } from '../../gestures/viewport';
 import { SvgRenderer } from '../../rendering/svg-renderer';
 import { RegionSelectionService } from '../../services/region-selection.service';
 
+const MIN_SCALE = 1;
+const MAX_SCALE = 8;
+
 /**
  * Lienzo de coloreado: muestra el SVG y traduce los gestos.
  * - 1 dedo quieto → toque sobre una región (emite `regionTap`).
@@ -47,13 +50,15 @@ export class ColoringCanvasComponent {
 
   /** Escala actual (1 = ilustración completa). Se actualiza al terminar cada gesto. */
   readonly scale = signal(1);
+  readonly minScale = MIN_SCALE;
+  readonly maxScale = MAX_SCALE;
 
   private readonly viewportRef = viewChild.required<ElementRef<HTMLDivElement>>('viewport');
   private readonly stageRef = viewChild.required<ElementRef<HTMLDivElement>>('stage');
   private readonly selection = inject(RegionSelectionService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly renderer = new SvgRenderer();
-  private readonly viewport = new Viewport({ minScale: 1, maxScale: 8 });
+  private readonly viewport = new Viewport({ minScale: MIN_SCALE, maxScale: MAX_SCALE });
   private readonly gestures = new GestureInterpreter(this.viewport);
   private readonly downTargets = new Map<number, EventTarget | null>();
   private mountedArtwork: LoadedArtwork | null = null;
@@ -92,7 +97,7 @@ export class ColoringCanvasComponent {
   resetView(): void {
     this.viewport.reset();
     this.applyTransform();
-    this.scale.set(this.viewport.transform.scale);
+    this.commitScale();
   }
 
   /** Aviso visual de color incorrecto sobre una región. */
@@ -106,7 +111,7 @@ export class ColoringCanvasComponent {
     if (this.viewport.zoomAt(factor, width / 2, height / 2)) {
       this.applyTransform();
     }
-    this.scale.set(this.viewport.transform.scale);
+    this.commitScale();
   }
 
   private bindEvents(): void {
@@ -176,7 +181,7 @@ export class ColoringCanvasComponent {
       const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 0.05 : 0.0015;
       if (this.viewport.zoomAt(Math.exp(-e.deltaY * unit), e.clientX - rect.left, e.clientY - rect.top)) {
         this.applyTransform();
-        this.scale.set(this.viewport.transform.scale);
+        this.commitScale();
       }
     };
 
@@ -205,7 +210,7 @@ export class ColoringCanvasComponent {
     const resize = new ResizeObserver(([entry]) => {
       this.viewport.setSize(entry.contentRect.width, entry.contentRect.height);
       this.applyTransform();
-      this.scale.set(this.viewport.transform.scale);
+      this.commitScale();
     });
     resize.observe(el);
     const rect = el.getBoundingClientRect();
@@ -231,7 +236,7 @@ export class ColoringCanvasComponent {
     this.containerRect = null;
     this.stageRef().nativeElement.classList.remove('is-gesturing');
     this.applyTransform();
-    this.scale.set(this.viewport.transform.scale);
+    this.commitScale();
   }
 
   /** Agrupa las actualizaciones de transformación en un frame de animación. */
@@ -243,6 +248,22 @@ export class ColoringCanvasComponent {
       this.frame = 0;
       this.applyTransform();
     });
+  }
+
+  /**
+   * Publica la escala final y ajusta el tamaño en pantalla de los números.
+   * Durante el gesto los números escalan con el escenario (sin coste por frame); al terminar,
+   * se limitan para que sigan siendo legibles sin tapar las regiones.
+   */
+  private commitScale(): void {
+    const { scale } = this.viewport.transform;
+    this.scale.set(scale);
+    const { width, height } = this.viewport.size;
+    const vb = this.mountedArtwork?.definition.viewBox;
+    if (vb && vb.width > 0 && vb.height > 0 && width > 0 && height > 0) {
+      const fit = Math.min(width / vb.width, height / vb.height);
+      this.renderer.setLabelScale(fit * scale);
+    }
   }
 
   private applyTransform(): void {

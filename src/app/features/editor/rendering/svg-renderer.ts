@@ -12,11 +12,35 @@ import {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** Tamaño máximo en pantalla (px) de un número: con mucho zoom no crece sin límite. */
+export const MAX_LABEL_SCREEN_PX = 30;
+
+/**
+ * - `editor`: lienzo interactivo con números, regiones accesibles y `data-region`.
+ * - `preview`: miniatura estática; sin números, sin foco y sin `data-region`
+ *   (así no se confunde con el lienzo del editor).
+ */
+export type RenderMode = 'editor' | 'preview';
+
+export interface MountOptions {
+  readonly mode?: RenderMode;
+}
+
+/** Contador para que cada recorte de foto tenga un id único aunque haya varias copias de la ilustración. */
+let clipSequence = 0;
+
 interface RenderedRegion {
   readonly el: SVGGraphicsElement;
   readonly def: RegionDefinition;
   readonly color: ColoringColor;
-  readonly label: SVGTextElement;
+  /** null en modo `preview`. */
+  readonly label: SVGTextElement | null;
+}
+
+interface LabelSize {
+  /** Tamaño natural en unidades del viewBox. */
+  readonly base: number;
+  applied: number;
 }
 
 interface AppliedState {
@@ -41,22 +65,30 @@ export class SvgRenderer {
   /** Solo en ilustraciones con foto: el recorte que deja ver la foto a color. */
   private revealClip: SVGClipPathElement | null = null;
   private readonly revealShapes = new Map<RegionId, Element>();
+  private readonly labelSizes = new Map<RegionId, LabelSize>();
 
   get root(): SVGSVGElement | null {
     return this.svg;
   }
 
-  mount(host: HTMLElement, artwork: LoadedArtwork): SVGSVGElement {
+  mount(host: HTMLElement, artwork: LoadedArtwork, options: MountOptions = {}): SVGSVGElement {
     this.unmount();
+    const preview = options.mode === 'preview';
     const { definition } = artwork;
     const doc = new DOMParser().parseFromString(artwork.svgMarkup, 'image/svg+xml');
     const svg = host.ownerDocument.importNode(doc.documentElement, true) as unknown as SVGSVGElement;
     svg.setAttribute('width', '100%');
     svg.setAttribute('height', '100%');
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    svg.setAttribute('role', 'group');
-    svg.setAttribute('aria-label', definition.title);
-    svg.classList.add('artwork-svg');
+    if (preview) {
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      svg.classList.add('artwork-preview-svg');
+    } else {
+      svg.setAttribute('role', 'group');
+      svg.setAttribute('aria-label', definition.title);
+      svg.classList.add('artwork-svg');
+    }
 
     if (definition.photo) {
       this.mountPhotoLayers(svg, definition.id, definition.photo.src, definition.viewBox);
@@ -78,9 +110,14 @@ export class SvgRenderer {
         continue;
       }
       el.classList.add('region');
+      el.removeAttribute('fill');
+      if (preview) {
+        el.removeAttribute(REGION_ATTRIBUTE);
+        this.regions.set(id, { el, def, color, label: null });
+        continue;
+      }
       el.setAttribute('role', 'button');
       el.setAttribute('tabindex', '0');
-      el.removeAttribute('fill');
 
       const label = host.ownerDocument.createElementNS(SVG_NS, 'text');
       label.setAttribute('class', 'region-label');
@@ -94,20 +131,47 @@ export class SvgRenderer {
     }
 
     // La capa de etiquetas va al final: por encima de rellenos y contornos.
-    svg.appendChild(labels);
+    if (!preview) {
+      svg.appendChild(labels);
+    }
     host.replaceChildren(svg);
     this.svg = svg;
 
     // Posición: la de los metadatos si cae dentro de la región visible; si no, se calcula.
-    for (const region of this.regions.values()) {
+    for (const [id, region] of this.regions) {
+      if (!region.label) {
+        continue;
+      }
       const pos = this.resolveLabelPosition(region);
       const size = region.def.labelSize ?? this.estimateLabelSize(region.el);
       region.label.setAttribute('x', String(pos.x));
       region.label.setAttribute('y', String(pos.y));
-      region.label.setAttribute('font-size', String(size));
-      region.label.setAttribute('stroke-width', String(Math.max(0.6, size * 0.18)));
+      applyLabelSize(region.label, size);
+      this.labelSizes.set(id, { base: size, applied: size });
     }
     return svg;
+  }
+
+  /**
+   * Ajusta los números a la escala de pantalla: un número nunca supera `MAX_LABEL_SCREEN_PX`
+   * píxeles, para que con mucho zoom no tape la región ni a sus vecinas. Nunca crece por encima
+   * de su tamaño natural (que cabe en la región). Se reduce alrededor de su mismo punto de anclaje
+   * (centrado en x e y), así que no se desalinea.
+   * @param pixelsPerUnit píxeles de pantalla por unidad del viewBox (ajuste × zoom).
+   */
+  setLabelScale(pixelsPerUnit: number): void {
+    if (!Number.isFinite(pixelsPerUnit) || pixelsPerUnit <= 0) {
+      return;
+    }
+    const maxUnits = MAX_LABEL_SCREEN_PX / pixelsPerUnit;
+    for (const [id, size] of this.labelSizes) {
+      const next = Math.min(size.base, maxUnits);
+      const label = this.regions.get(id)?.label;
+      if (label && Math.abs(next - size.applied) > size.base * 0.01) {
+        applyLabelSize(label, next);
+        size.applied = next;
+      }
+    }
   }
 
   /**
@@ -133,14 +197,14 @@ export class SvgRenderer {
           `${region.def.name}, número ${region.def.number}, ${isCompleted ? 'completada' : 'pendiente'}`,
         );
         // Número completado: se oculta.
-        region.label.classList.toggle('is-completed', isCompleted);
+        region.label?.classList.toggle('is-completed', isCompleted);
         this.setRevealed(id, region.el, isCompleted);
         if (prev) {
           changed.push(id);
         }
       }
       region.el.classList.toggle('is-highlighted', isHighlighted);
-      region.label.classList.toggle('is-highlighted', isHighlighted);
+      region.label?.classList.toggle('is-highlighted', isHighlighted);
       this.applied.set(id, { completed: isCompleted, highlighted: isHighlighted });
     }
     return changed;
@@ -160,7 +224,8 @@ export class SvgRenderer {
     if (!region) {
       return;
     }
-    for (const el of [region.el, region.label]) {
+    const targets: Element[] = region.label ? [region.el, region.label] : [region.el];
+    for (const el of targets) {
       el.classList.remove('is-error');
       // Fuerza el reinicio de la animación CSS.
       void (el as unknown as HTMLElement).getBoundingClientRect?.();
@@ -168,12 +233,12 @@ export class SvgRenderer {
     }
     setTimeout(() => {
       region.el.classList.remove('is-error');
-      region.label.classList.remove('is-error');
+      region.label?.classList.remove('is-error');
     }, 450);
   }
 
   labelFor(regionId: RegionId): SVGTextElement | undefined {
-    return this.regions.get(regionId)?.label;
+    return this.regions.get(regionId)?.label ?? undefined;
   }
 
   unmount(): void {
@@ -183,13 +248,14 @@ export class SvgRenderer {
     this.applied.clear();
     this.revealClip = null;
     this.revealShapes.clear();
+    this.labelSizes.clear();
   }
 
   /** Capas de foto al fondo del SVG: base desteñida y foto a color recortada por las regiones completadas. */
   private mountPhotoLayers(svg: SVGSVGElement, artworkId: string, src: string, vb: ViewBox): void {
     const doc = svg.ownerDocument;
     svg.classList.add('is-photo');
-    const clipId = `photo-reveal-${artworkId}`;
+    const clipId = `photo-reveal-${artworkId}-${++clipSequence}`;
     const clip = doc.createElementNS(SVG_NS, 'clipPath') as SVGClipPathElement;
     clip.setAttribute('id', clipId);
 
@@ -339,6 +405,11 @@ export class SvgRenderer {
     const vb = this.svg?.viewBox?.baseVal;
     return vb && vb.width > 0 ? { x: vb.x + vb.width / 2, y: vb.y + vb.height / 2 } : { x: 0, y: 0 };
   }
+}
+
+function applyLabelSize(label: SVGTextElement, size: number): void {
+  label.setAttribute('font-size', String(size));
+  label.setAttribute('stroke-width', String(Math.max(0.6, size * 0.18)));
 }
 
 /** Atributos de geometría que se copian al recorte de la foto. */

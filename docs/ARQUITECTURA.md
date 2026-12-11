@@ -936,3 +936,39 @@ Se reescribieron para el modo por números. **Tras la corrección todavía no se
   - Deshacer, rehacer, borrador y restablecer.
   - Cambio de resolución.
   - Recuperación de colores, números, contadores y número seleccionado tras recargar.
+
+---
+
+## Anexo C — Estado tras la Fase 3 (interfaz y experiencia de usuario)
+
+**Navegación.** `features/shell/tabs.page.ts` define la barra inferior con cuatro pestañas: Inicio (`/home`), Categorías (`/categories` y `/categories/:id`), Galería (`/gallery`) y Perfil (`/profile`). El editor (`/editor/:artworkId`) queda fuera de las pestañas y ocupa toda la pantalla.
+
+**Datos reales, sin simulaciones.**
+
+| Pieza | Capa | Función |
+|---|---|---|
+| `domain/library/library.ts` | Dominio | Estado de cada dibujo (nuevo, en curso o terminado), recientes, recomendados, galería, estadísticas y resumen por categoría. Funciones puras con pruebas. |
+| `core/library/library.service.ts` | Aplicación | Une el catálogo (`ArtworkService`) con el progreso guardado (`ColoringPersistenceService`). Valida el progreso con `ColoringEngine`, así que solo cuentan las regiones que existen en la versión actual. |
+| `domain/preferences` + `core/preferences` | Dominio / Aplicación | Preferencias: resaltado por defecto, vibración y tema. Se guardan en SQLite (tabla `app_setting`, migración v3). |
+| `core/platform/theme.service.ts` | Plataforma | Aplica el tema sistema, claro u oscuro con la clase `.ion-palette-dark`. |
+
+**Catálogo.** `catalog.json` (schemaVersion 2) declara las 7 categorías (Animales, Personajes, Naturaleza, Fantasía, Vehículos, Objetos y Paisajes). Cada ilustración indica su `category` y, si procede, `featured`. Una categoría sin ilustraciones se muestra como "Próximamente". El icono y el color de cada categoría son presentación y están en `shared/ui/category-visuals.ts`.
+
+**Recomendaciones.** Se recomiendan los dibujos aún no abiertos. Primero van los de las categorías en las que el usuario más ha coloreado; a igualdad, los de menos regiones, que son más sencillos para empezar.
+
+**Componentes reutilizables (`shared/ui`).** `artwork-card` (variantes tile, hero y row), `artwork-preview`, `progress-ring`, `section-header`, `empty-state` y `app-logo`. `artwork-preview` reutiliza `SvgRenderer` en modo `preview`: las miniaturas muestran el progreso real, con las regiones completadas coloreadas o la foto revelada. Ese modo no crea números, ni regiones enfocables, ni `data-region`, ni la clase `artwork-svg`, así que no interfiere con el lienzo del editor.
+
+**Editor.** Tiene un panel inferior con el número seleccionado y sus regiones pendientes (`selected-color`), la paleta numerada y la barra de acciones: deshacer, rehacer, resaltar, borrar, restablecer y guardar. El botón Guardar fuerza la escritura y avisa del resultado. Los controles de zoom flotan sobre el lienzo (acercar, alejar y ajustar, con el nivel en %).
+
+**Etiquetas durante el zoom.** Los números forman parte del propio SVG, así que nunca se desalinean de sus regiones. Al terminar cada gesto, `SvgRenderer.setLabelScale` limita su tamaño en pantalla a 30 px (`MAX_LABEL_SCREEN_PX`) reduciéndolos alrededor de su mismo anclaje. Durante el gesto escalan con el escenario y no hay trabajo por frame.
+
+**Cambios compatibles con la Fase 2.** Los recortes de foto usan ids únicos (`photo-reveal-<id>-<n>`) porque ahora puede haber varias copias de una ilustración en el DOM. El motor, el historial, la persistencia del progreso y el pipeline de imágenes divididas en regiones (`tools/photo-artwork`) no cambian.
+
+---
+
+## Anexo D — Fase 5 (validación y compilación móvil)
+
+El informe completo está en [INFORME_FASE5.md](INFORME_FASE5.md): pruebas ejecutadas y resultados, problemas corregidos e instrucciones de compilación de Android (APK y AAB). Cambios de arquitectura de esta fase:
+
+- **Diario de progreso (`PROGRESS_JOURNAL`)**: cada cambio se anota de forma síncrona en `localStorage` antes del guardado asíncrono en SQLite, y se recupera al abrir si es más reciente. Cubre los cierres bruscos durante el debounce de 400 ms.
+- Los controles de zoom están en la esquina superior derecha, porque en el lateral capturaban el segundo dedo del pellizco.

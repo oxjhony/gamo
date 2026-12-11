@@ -41,13 +41,35 @@ export async function paintRegion(page: Page, regionId: string): Promise<void> {
 
 export async function openCat(page: Page): Promise<void> {
   await page.goto('/home');
-  await page.getByTestId('artwork-cat-01').click();
+  // El gato aparece en varias secciones de Inicio (destacadas, recomendados…): cualquiera abre el editor.
+  await page.getByTestId('artwork-cat-01').first().click();
   await waitEditorReady(page);
 }
 
+export interface ArtworkMeta {
+  id: string;
+  palette: { colors: MetaColor[] };
+  regions: (MetaRegion & { name: string })[];
+}
+
+/** Metadatos reales de cualquier ilustración del catálogo. */
+export function metaOf(artworkId: string): ArtworkMeta {
+  return JSON.parse(
+    readFileSync(resolve(__dirname, `../src/assets/artworks/${artworkId}/meta.json`), 'utf-8'),
+  ) as ArtworkMeta;
+}
+
+/** Abre una ilustración directamente por su ruta y espera a que el editor esté listo. */
+export async function openArtwork(page: Page, artworkId: string): Promise<ArtworkMeta> {
+  const meta = metaOf(artworkId);
+  await page.goto(`/editor/${artworkId}`);
+  await waitEditorReady(page, meta.regions.length);
+  return meta;
+}
+
 /** Espera a que el editor esté listo y a que termine la transición de página de Ionic. */
-export async function waitEditorReady(page: Page): Promise<void> {
-  await expect(page.locator('[data-region]')).toHaveCount(23);
+export async function waitEditorReady(page: Page, regionCount = 23): Promise<void> {
+  await expect(page.locator('[data-region]')).toHaveCount(regionCount);
   // Espera a que el lienzo tenga tamaño (ResizeObserver aplicado).
   await expect(page.getByTestId('canvas-stage')).toHaveAttribute('style', /scale\(1\)/);
   // Durante la animación de entrada, la página anterior puede seguir encima del lienzo.
@@ -55,7 +77,8 @@ export async function waitEditorReady(page: Page): Promise<void> {
     .poll(() =>
       page.evaluate(() => {
         const editor = document.querySelector('app-editor');
-        const others = Array.from(document.querySelectorAll('ion-router-outlet > .ion-page')).filter((p) => p !== editor);
+        // Solo el outlet raíz: las pestañas tienen su propio outlet, oculto entero bajo el editor.
+        const others = Array.from(document.querySelectorAll('ion-app > ion-router-outlet > .ion-page')).filter((p) => p !== editor);
         return (
           !!editor &&
           !editor.classList.contains('ion-page-invisible') &&

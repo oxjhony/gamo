@@ -2,21 +2,28 @@ import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject
 import {
   AlertController,
   IonBackButton,
+  IonButton,
   IonButtons,
   IonContent,
   IonHeader,
   IonSpinner,
   IonTitle,
   IonToolbar,
+  ToastController,
   ViewWillLeave,
 } from '@ionic/angular';
 import { ColoringPersistenceService } from '../../../core/persistence/coloring-persistence.service';
 import { HapticsService } from '../../../core/platform/haptics.service';
 import { contrastingInk } from '../../../domain/color/color';
+import { ColorProgress } from '../../../domain/coloring-engine/coloring-engine';
 import { ColorId, ColoringColor, HexColor, RegionId } from '../../../domain/models/artwork.model';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { ProgressRingComponent } from '../../../shared/ui/progress-ring/progress-ring.component';
 import { ColoringCanvasComponent } from '../components/coloring-canvas/coloring-canvas.component';
 import { EditorToolbarComponent } from '../components/editor-toolbar/editor-toolbar.component';
 import { PaletteAttention, PaletteBarComponent } from '../components/palette-bar/palette-bar.component';
+import { SelectedColorComponent } from '../components/selected-color/selected-color.component';
+import { ZoomControlsComponent } from '../components/zoom-controls/zoom-controls.component';
 import { ColoringSessionService } from '../services/coloring-session.service';
 import { HistoryService } from '../services/history.service';
 import { PaletteService } from '../services/palette.service';
@@ -41,9 +48,14 @@ const HINT_DURATION_MS = 3000;
     IonTitle,
     IonContent,
     IonSpinner,
+    IonButton,
     ColoringCanvasComponent,
     PaletteBarComponent,
     EditorToolbarComponent,
+    ZoomControlsComponent,
+    SelectedColorComponent,
+    ProgressRingComponent,
+    EmptyStateComponent,
   ],
   providers: [ColoringSessionService, HistoryService, PaletteService, RegionSelectionService],
   templateUrl: './editor.page.html',
@@ -59,11 +71,21 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
   protected readonly persistence = inject(ColoringPersistenceService);
   private readonly haptics = inject(HapticsService);
   private readonly alerts = inject(AlertController);
-  private readonly canvas = viewChild(ColoringCanvasComponent);
+  private readonly toasts = inject(ToastController);
+  protected readonly canvas = viewChild(ColoringCanvasComponent);
 
+  /** Factor de cada pulsación de los botones de zoom. */
+  protected readonly zoomStep = 1.5;
   protected readonly hint = signal<RegionHint | null>(null);
   protected readonly attention = signal<PaletteAttention | null>(null);
+  protected readonly saving = signal(false);
   protected readonly progressPercent = computed(() => Math.round(this.session.progress() * 100));
+  protected readonly canvasScale = computed(() => this.canvas()?.scale() ?? 1);
+  /** Avance del número seleccionado: cuántas regiones le quedan. */
+  protected readonly selectedProgress = computed<ColorProgress | null>(() => {
+    const id = this.palette.selectedColorId();
+    return this.session.colorProgress().find((p) => p.color.id === id) ?? null;
+  });
   private hintTimer: ReturnType<typeof setTimeout> | null = null;
   private attentionNonce = 0;
 
@@ -129,6 +151,30 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
 
   fit(): void {
     this.canvas()?.resetView();
+  }
+
+  zoom(factor: number): void {
+    this.canvas()?.zoomBy(factor);
+  }
+
+  /** Guardado explícito, con confirmación breve. El guardado automático sigue activo. */
+  async save(): Promise<void> {
+    if (this.saving()) {
+      return;
+    }
+    this.saving.set(true);
+    let message = 'Progreso guardado';
+    let color = 'success';
+    try {
+      await this.session.saveNow();
+    } catch (error) {
+      message = `No se pudo guardar: ${error instanceof Error ? error.message : String(error)}`;
+      color = 'danger';
+    } finally {
+      this.saving.set(false);
+    }
+    const toast = await this.toasts.create({ message, color, duration: 1800, position: 'top', cssClass: 'app-toast' });
+    await toast.present();
   }
 
   retry(): void {

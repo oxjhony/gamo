@@ -1,25 +1,29 @@
-<ion-header>
+<ion-header class="ion-no-border editor-header">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/home" text="" aria-label="Volver"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ session.artwork()?.definition?.title ?? 'Cargando…' }}</ion-title>
+    <ion-title>
+      <span class="title">{{ session.artwork()?.definition?.title ?? 'Cargando…' }}</span>
+    </ion-title>
     @if (session.status() === 'ready') {
       <ion-buttons slot="end">
-        <span
-          class="progress"
-          data-testid="progress"
-          [attr.data-percent]="progressPercent()"
-          [attr.aria-label]="session.completedRegions() + ' de ' + session.totalRegions() + ' regiones completadas'"
-        >
-          {{ session.completedRegions() }}/{{ session.totalRegions() }} · {{ progressPercent() }}%
+        <span class="progress-pill" [class.is-done]="session.isArtworkComplete()">
+          <app-progress-ring [value]="session.progress()" [size]="22" [stroke]="3" />
+          <span
+            class="progress"
+            data-testid="progress"
+            [attr.data-percent]="progressPercent()"
+            [attr.aria-label]="session.completedRegions() + ' de ' + session.totalRegions() + ' regiones completadas'"
+            >{{ session.completedRegions() }}/{{ session.totalRegions() }} · {{ progressPercent() }}%</span
+          >
         </span>
       </ion-buttons>
     }
   </ion-toolbar>
 </ion-header>
 
-<ion-content [scrollY]="false">
+<ion-content [scrollY]="false" class="editor-content">
   @switch (session.status()) {
     @case ('ready') {
       <div class="layout">
@@ -31,6 +35,15 @@
             [completed]="session.completed()"
             [highlighted]="session.highlightedRegions()"
             (regionTap)="onRegionTap($event)"
+          />
+          <app-zoom-controls
+            class="zoom-controls"
+            [scale]="canvasScale()"
+            [min]="canvas()?.minScale ?? 1"
+            [max]="canvas()?.maxScale ?? 8"
+            (zoomIn)="zoom(zoomStep)"
+            (zoomOut)="zoom(1 / zoomStep)"
+            (fit)="fit()"
           />
           <!-- Retroalimentación breve y accesible: no bloquea el lienzo. -->
           <div class="feedback" aria-live="polite" data-testid="feedback">
@@ -47,37 +60,40 @@
             }
           </div>
         </div>
-        <app-editor-toolbar
-          [canUndo]="session.canUndo()"
-          [canRedo]="session.canRedo()"
-          [canReset]="session.canReset()"
-          [saveStatus]="persistence.status()"
-          [erasing]="session.tool() === 'erase'"
-          [highlighting]="session.highlightEnabled()"
-          (undo)="session.undo()"
-          (redo)="session.redo()"
-          (resetRequest)="confirmReset()"
-          (eraseToggle)="toggleErase()"
-          (highlightToggle)="session.toggleHighlight()"
-          (fit)="fit()"
-        />
-        <app-palette-bar
-          [items]="session.colorProgress()"
-          [selectedId]="palette.selectedColorId()"
-          [attention]="attention()"
-          (colorSelect)="onColorSelect($event)"
-        />
+
+        <div class="dock">
+          <app-selected-color [item]="selectedProgress()" />
+          <app-palette-bar
+            [items]="session.colorProgress()"
+            [selectedId]="palette.selectedColorId()"
+            [attention]="attention()"
+            (colorSelect)="onColorSelect($event)"
+          />
+          <app-editor-toolbar
+            [canUndo]="session.canUndo()"
+            [canRedo]="session.canRedo()"
+            [canReset]="session.canReset()"
+            [saveStatus]="persistence.status()"
+            [saving]="saving()"
+            [erasing]="session.tool() === 'erase'"
+            [highlighting]="session.highlightEnabled()"
+            (undo)="session.undo()"
+            (redo)="session.redo()"
+            (resetRequest)="confirmReset()"
+            (saveRequest)="save()"
+            (eraseToggle)="toggleErase()"
+            (highlightToggle)="session.toggleHighlight()"
+          />
+        </div>
       </div>
     }
     @case ('error') {
-      <div class="message" role="alert">
-        <p>No se pudo abrir la ilustración.</p>
-        <p class="detail">{{ session.error() }}</p>
-        <button type="button" (click)="retry()">Reintentar</button>
-      </div>
+      <app-empty-state icon="alert-circle-outline" [alert]="true" heading="No se pudo abrir la ilustración" [message]="session.error() ?? ''">
+        <ion-button shape="round" (click)="retry()">Reintentar</ion-button>
+      </app-empty-state>
     }
     @default {
-      <div class="message"><ion-spinner aria-label="Cargando"></ion-spinner></div>
+      <div class="loading"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
     }
   }
 </ion-content>

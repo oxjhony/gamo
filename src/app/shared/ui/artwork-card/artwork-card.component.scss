@@ -1,0 +1,221 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.card {
+  --accent: #6c5ce7;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--app-radius-lg, 20px);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-sm);
+  color: var(--app-text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--ion-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--app-shadow-md);
+  }
+}
+
+.media {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  background: var(--app-paper);
+  // Un toque del color de la categoría detrás de la miniatura.
+  background-image: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+
+  app-artwork-preview {
+    position: absolute;
+    inset: 10px;
+    width: auto;
+    height: auto;
+  }
+}
+
+.badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--app-glass);
+  color: var(--app-text);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.status-completed .badge {
+  background: var(--ion-color-success);
+  color: var(--ion-color-success-contrast);
+}
+
+.status-in-progress .badge {
+  color: var(--ion-color-primary);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: 12px;
+  color: var(--app-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: block;
+  height: 5px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: var(--app-track);
+  overflow: hidden;
+
+  .fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--ion-color-primary), var(--ion-color-secondary));
+    transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.status-completed .bar .fill {
+  background: var(--ion-color-success);
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--app-text-muted);
+
+  ion-icon {
+    font-size: 13px;
+  }
+}
+
+// ---- Destacada ----
+.card.is-hero {
+  flex-direction: row;
+  align-items: stretch;
+  min-height: 168px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--app-surface)), var(--app-surface) 75%);
+
+  .media {
+    order: 2;
+    flex: 0 0 46%;
+    aspect-ratio: auto;
+    background: transparent;
+  }
+
+  .body {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 18px 4px 18px 18px;
+  }
+
+  .title {
+    font-size: 20px;
+    font-weight: 800;
+    white-space: normal;
+  }
+
+  .badge {
+    left: auto;
+    right: 8px;
+  }
+}
+
+.cta {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ion-color-primary) 35%, transparent);
+}
+
+// ---- Fila (Galería) ----
+.card.is-row {
+  flex-direction: row;
+  align-items: center;
+
+  .media {
+    flex: 0 0 92px;
+    width: 92px;
+    border-radius: 16px;
+    margin: 8px;
+
+    app-artwork-preview {
+      inset: 6px;
+    }
+  }
+
+  .body {
+    flex: 1 1 auto;
+    padding: 10px 14px 10px 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .bar .fill {
+    transition: none;
+  }
+}

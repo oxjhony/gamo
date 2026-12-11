@@ -10,7 +10,12 @@
     "test": "ng test",
     "lint": "ng lint",
     "test:ci": "ng test --watch=false",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "build:android": "ng build && npx cap sync android",
+    "android:apk": "npm run build:android && node tools/android/gradlew.mjs assembleDebug",
+    "android:aab": "npm run build:android && node tools/android/gradlew.mjs bundleRelease",
+    "android:assets": "node tools/android-assets/generate-android-assets.mjs",
+    "android:open": "npx cap open android"
   },
   "private": true,
   "dependencies": {

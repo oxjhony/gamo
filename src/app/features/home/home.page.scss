@@ -1,0 +1,156 @@
+.home-toolbar {
+  --background: var(--app-bg);
+  --padding-start: var(--app-gutter);
+  --padding-end: var(--app-gutter);
+  --min-height: 64px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.brand-name {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, var(--ion-color-primary), var(--ion-color-secondary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brand-tag {
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px var(--app-gutter) 0;
+  padding: 12px 16px;
+  border-radius: var(--app-radius-lg);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-sm);
+  color: var(--app-text);
+  text-decoration: none;
+  animation: app-fade-up 320ms ease-out both;
+}
+
+.summary-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--app-text-muted);
+
+  strong {
+    font-size: 15px;
+    color: var(--app-text);
+  }
+}
+
+// Carruseles horizontales con desplazamiento por "imanes".
+.carousel {
+  display: flex;
+  gap: 12px;
+  padding: 4px var(--app-gutter) 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--app-gutter);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > * {
+    scroll-snap-align: start;
+    flex: 0 0 auto;
+  }
+}
+
+.hero-item {
+  width: min(86vw, 440px);
+}
+
+.tile-item {
+  width: 150px;
+}
+
+.chip {
+  --accent: #6c5ce7;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 7px;
+  border-radius: 999px;
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-sm);
+  color: var(--app-text);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 160ms ease;
+
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
+.chip-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 16px;
+}
+
+.chip-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--app-surface-2);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--app-text-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  padding: 0 var(--app-gutter);
+}
+
+.inline-empty {
+  margin: 0 var(--app-gutter);
+  padding: 14px 16px;
+  border-radius: var(--app-radius-md);
+  background: var(--app-surface-2);
+  font-size: 14px;
+  color: var(--app-text-muted);
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+.bottom-space {
+  height: 24px;
+}

@@ -1,9 +1,46 @@
+.editor-header ion-toolbar {
+  --background: var(--app-surface);
+  --border-width: 0;
+}
+
+.title {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.progress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: var(--app-surface-2);
+  transition: background-color 300ms ease;
+
+  &.is-done {
+    background: var(--app-success-soft);
+  }
+}
+
+.progress {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text);
+}
+
+.editor-content {
+  --background: var(--app-canvas-bg);
+}
+
 .layout {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
+// El lienzo ocupa todo el espacio que deja el panel inferior.
 .canvas-area {
   position: relative;
   flex: 1 1 auto;
@@ -19,15 +56,35 @@
   }
 }
 
+// En la esquina superior: fuera de la zona donde se hace el pellizco.
+.zoom-controls {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 2;
+}
+
+// Panel inferior: número seleccionado, paleta y acciones.
+.dock {
+  flex: 0 0 auto;
+  background: var(--app-surface);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -6px 24px rgba(30, 20, 60, 0.08);
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
+  position: relative;
+  z-index: 3;
+}
+
 // Capa de avisos sobre el lienzo: no intercepta toques salvo en sus botones.
 .feedback {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 10px;
+  bottom: 12px;
   display: flex;
   justify-content: center;
   pointer-events: none;
+  z-index: 2;
 }
 
 .hint {
@@ -35,25 +92,27 @@
   align-items: center;
   gap: 8px;
   max-width: calc(100% - 24px);
-  padding: 6px 8px 6px 12px;
+  padding: 6px 8px 6px 14px;
   border-radius: 999px;
-  background: rgba(30, 30, 30, 0.85);
+  background: rgba(32, 26, 48, 0.88);
   color: #fff;
   font-size: 13px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  animation: hint-in 220ms ease-out;
 
   &.done {
-    padding: 6px 14px;
-    background: var(--ion-color-success, #2dd36f);
-    color: #fff;
-    font-weight: 600;
+    padding: 8px 16px;
+    background: var(--ion-color-success);
+    color: var(--ion-color-success-contrast);
+    font-weight: 700;
   }
 
   button {
     pointer-events: auto;
     border: 0;
     border-radius: 999px;
-    padding: 4px 10px;
-    font-weight: 600;
+    padding: 5px 12px;
+    font-weight: 700;
     background: #fff;
     color: #222;
   }
@@ -69,24 +128,27 @@
   font-weight: 700;
 }
 
-.progress {
-  padding: 0 12px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+.loading {
+  height: 100%;
+  display: grid;
+  place-items: center;
 }
 
-.message {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  text-align: center;
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
-  .detail {
-    font-size: 12px;
-    color: var(--ion-color-medium, #888);
-    white-space: pre-line;
+// Pantallas anchas (tableta en horizontal): el panel queda centrado y no se estira.
+@media (min-width: 900px) {
+  .dock {
+    width: min(760px, 100%);
+    margin: 0 auto;
   }
 }

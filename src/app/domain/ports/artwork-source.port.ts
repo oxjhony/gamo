@@ -1,4 +1,4 @@
-import { ArtworkId } from '../models/artwork.model';
+import { ArtworkId, Category, CategoryId } from '../models/artwork.model';
 
 /** Entrada del índice de ilustraciones (catalog.json). */
 export interface ArtworkCatalogEntry {
@@ -10,6 +10,16 @@ export interface ArtworkCatalogEntry {
   readonly meta: string;
   /** URL de la miniatura. Si falta, se usa el SVG. */
   readonly thumbnail?: string;
+  /** Categoría a la que pertenece. */
+  readonly category: CategoryId;
+  /** Aparece en "Destacadas". */
+  readonly featured?: boolean;
+}
+
+/** Índice completo leído de catalog.json. */
+export interface ArtworkCatalogIndex {
+  readonly categories: readonly Category[];
+  readonly entries: readonly ArtworkCatalogEntry[];
 }
 
 /**
@@ -18,7 +28,7 @@ export interface ArtworkCatalogEntry {
  * packs descargados sin cambiar a quien lo usa.
  */
 export interface ArtworkSource {
-  listEntries(): Promise<readonly ArtworkCatalogEntry[]>;
+  loadCatalog(): Promise<ArtworkCatalogIndex>;
   /** Metadatos sin validar: quien los recibe los valida. */
   loadMeta(entry: ArtworkCatalogEntry): Promise<unknown>;
   loadSvg(entry: ArtworkCatalogEntry): Promise<string>;

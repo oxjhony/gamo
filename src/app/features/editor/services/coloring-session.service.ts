@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ArtworkService } from '../../../core/artwork/artwork.service';
 import { ColoringPersistenceService } from '../../../core/persistence/coloring-persistence.service';
+import { PreferencesService } from '../../../core/preferences/preferences.service';
 import {
   ColorProgress,
   ColoringChange,
@@ -38,6 +39,7 @@ export class ColoringSessionService {
   private readonly history = inject(HistoryService);
   private readonly palette = inject(PaletteService);
   private readonly selection = inject(RegionSelectionService);
+  private readonly preferences = inject(PreferencesService);
 
   private readonly engineSignal = signal<ColoringEngine | null>(null);
   private openRequest = 0;
@@ -48,8 +50,8 @@ export class ColoringSessionService {
   /** Regiones completadas correctamente. */
   readonly completed = signal<CompletionState>(new Set());
   readonly tool = signal<EditorTool>('fill');
-  /** Resaltar las regiones pendientes del número seleccionado. */
-  readonly highlightEnabled = signal(true);
+  /** Resaltar las regiones pendientes del número seleccionado. Empieza según la preferencia del usuario. */
+  readonly highlightEnabled = signal(this.preferences.highlightPending());
 
   readonly canUndo = this.history.canUndo;
   readonly canRedo = this.history.canRedo;
@@ -96,6 +98,7 @@ export class ColoringSessionService {
       this.engineSignal.set(engine);
       this.history.clear();
       this.tool.set('fill');
+      this.highlightEnabled.set(this.preferences.highlightPending());
       this.completed.set(state);
       this.palette.init(artwork.definition.palette, saved?.selectedColorId ?? null);
       // Si el número recuperado ya está terminado, se pasa al siguiente pendiente.
@@ -217,6 +220,22 @@ export class ColoringSessionService {
   /** Guarda de inmediato lo pendiente. Llamar al salir del editor. */
   flush(): Promise<void> {
     return this.persistence.flush();
+  }
+
+  /**
+   * Guardado explícito (botón "Guardar"): escribe el estado actual aunque no haya cambios pendientes.
+   * @throws Error si no se pudo escribir.
+   */
+  async saveNow(): Promise<void> {
+    if (this.status() !== 'ready') {
+      return;
+    }
+    this.persist();
+    await this.persistence.flush();
+    const error = this.persistence.lastError();
+    if (this.persistence.status() === 'error') {
+      throw new Error(error ?? 'No se pudo guardar');
+    }
   }
 
   private commit(kind: HistoryEntryKind, change: ColoringChange): void {

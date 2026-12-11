@@ -1,21 +1,35 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "categories": [
+    { "id": "animales", "title": "Animales", "description": "Mascotas, fauna salvaje y criaturas del mar." },
+    { "id": "personajes", "title": "Personajes", "description": "Personas, oficios y retratos." },
+    { "id": "naturaleza", "title": "Naturaleza", "description": "Flores, árboles y plantas." },
+    { "id": "fantasia", "title": "Fantasía", "description": "Dragones, hadas y mundos imaginarios." },
+    { "id": "vehiculos", "title": "Vehículos", "description": "Coches, trenes, barcos y aviones." },
+    { "id": "objetos", "title": "Objetos", "description": "Emblemas, objetos cotidianos y bodegones." },
+    { "id": "paisajes", "title": "Paisajes", "description": "Montañas, playas y ciudades." }
+  ],
   "artworks": [
     {
       "id": "cat-01",
       "title": "Gato",
+      "category": "animales",
+      "featured": true,
       "svg": "assets/artworks/cat-01/art.svg",
       "meta": "assets/artworks/cat-01/meta.json"
     },
     {
       "id": "escudo-01",
       "title": "Escudo Once Caldas",
+      "category": "objetos",
       "svg": "assets/artworks/escudo-01/art.svg",
       "meta": "assets/artworks/escudo-01/meta.json"
     },
     {
       "id": "escudo-foto-01",
       "title": "Escudo Once Caldas (foto)",
+      "category": "objetos",
+      "featured": true,
       "svg": "assets/artworks/escudo-foto-01/art.svg",
       "meta": "assets/artworks/escudo-foto-01/meta.json",
       "thumbnail": "assets/artworks/escudo-foto-01/photo.png"

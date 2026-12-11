@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { ArtworkId, ArtworkSummary, LoadedArtwork } from '../../domain/models/artwork.model';
-import { ArtworkCatalogEntry } from '../../domain/ports/artwork-source.port';
+import { ArtworkCatalog, ArtworkId, ArtworkSummary, LoadedArtwork } from '../../domain/models/artwork.model';
+import { ArtworkCatalogIndex } from '../../domain/ports/artwork-source.port';
 import { parseArtwork } from './artwork-parser';
 import { ARTWORK_SOURCE } from './artwork.tokens';
 
@@ -11,12 +11,26 @@ import { ARTWORK_SOURCE } from './artwork.tokens';
 @Injectable({ providedIn: 'root' })
 export class ArtworkService {
   private readonly source = inject(ARTWORK_SOURCE);
-  private entries: Promise<readonly ArtworkCatalogEntry[]> | null = null;
+  private index: Promise<ArtworkCatalogIndex> | null = null;
   private readonly cache = new Map<ArtworkId, Promise<LoadedArtwork>>();
 
   async listArtworks(): Promise<ArtworkSummary[]> {
-    const entries = await this.loadEntries();
-    return entries.map((e) => ({ id: e.id, title: e.title, thumbnailUrl: e.thumbnail ?? e.svg }));
+    return [...(await this.getCatalog()).artworks];
+  }
+
+  /** Categorías e ilustraciones del catálogo, en el orden publicado. */
+  async getCatalog(): Promise<ArtworkCatalog> {
+    const index = await this.loadIndex();
+    return {
+      categories: index.categories,
+      artworks: index.entries.map((e) => ({
+        id: e.id,
+        title: e.title,
+        thumbnailUrl: e.thumbnail ?? e.svg,
+        categoryId: e.category,
+        featured: e.featured === true,
+      })),
+    };
   }
 
   /** Carga una ilustración. Si falla, no se cachea, para permitir reintentar. */
@@ -31,7 +45,7 @@ export class ArtworkService {
   }
 
   private async fetchAndParse(artworkId: ArtworkId): Promise<LoadedArtwork> {
-    const entries = await this.loadEntries();
+    const { entries } = await this.loadIndex();
     const entry = entries.find((e) => e.id === artworkId);
     if (!entry) {
       throw new Error(`La ilustración "${artworkId}" no existe en el catálogo`);
@@ -40,11 +54,11 @@ export class ArtworkService {
     return parseArtwork(artworkId, meta, svg);
   }
 
-  private loadEntries(): Promise<readonly ArtworkCatalogEntry[]> {
-    if (!this.entries) {
-      this.entries = this.source.listEntries();
-      this.entries.catch(() => (this.entries = null));
+  private loadIndex(): Promise<ArtworkCatalogIndex> {
+    if (!this.index) {
+      this.index = this.source.loadCatalog();
+      this.index.catch(() => (this.index = null));
     }
-    return this.entries;
+    return this.index;
   }
 }
