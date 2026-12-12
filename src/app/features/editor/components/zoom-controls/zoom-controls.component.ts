@@ -35,7 +35,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
       padding: 4px;
       border-radius: 22px;
       background: var(--app-glass, rgba(255, 255, 255, 0.86));
-      box-shadow: var(--app-shadow-md, 0 6px 20px rgba(30, 20, 60, 0.14));
+      box-shadow: var(--app-shadow-md, 0 6px 20px rgba(11, 26, 56, 0.14));
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
     }
@@ -47,21 +47,21 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
       border: 0;
       border-radius: 50%;
       background: transparent;
-      color: var(--app-text, #2b2540);
+      color: var(--app-text, #14213d);
       font-size: 20px;
       cursor: pointer;
       transition: background-color 150ms ease, opacity 150ms ease;
     }
-    button:active:not(:disabled) { background: var(--app-primary-soft, rgba(108, 92, 231, 0.14)); }
+    button:active:not(:disabled) { background: var(--app-primary-soft, rgba(31, 78, 158, 0.14)); }
     button:disabled { opacity: 0.3; cursor: default; }
-    button:focus-visible { outline: 2px solid var(--ion-color-primary, #6c5ce7); }
+    button:focus-visible { outline: 2px solid var(--ion-color-primary, #1f4e9e); }
     .level {
       min-width: 34px;
       text-align: center;
       font-size: 11px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: var(--app-text-muted, #6b6680);
+      color: var(--app-text-muted, #56627a);
     }
     .divider { width: 1px; height: 20px; margin: 0 2px; background: var(--app-border, rgba(0, 0, 0, 0.1)); }
   `,

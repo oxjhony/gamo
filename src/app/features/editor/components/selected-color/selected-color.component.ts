@@ -53,9 +53,9 @@ import { ColorProgress } from '../../../../domain/coloring-engine/coloring-engin
       transition: background-color 200ms ease;
     }
     .text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-    .name { font-weight: 700; font-size: 14px; color: var(--app-text, #2b2540); }
-    .muted { font-weight: 500; color: var(--app-text-muted, #6b6680); }
-    .count { font-size: 12px; color: var(--app-text-muted, #6b6680); font-variant-numeric: tabular-nums; }
+    .name { font-weight: 700; font-size: 14px; color: var(--app-text, #14213d); }
+    .muted { font-weight: 500; color: var(--app-text-muted, #56627a); }
+    .count { font-size: 12px; color: var(--app-text-muted, #56627a); font-variant-numeric: tabular-nums; }
     .bar { grid-column: 2; height: 4px; margin-top: 5px; border-radius: 999px; background: var(--app-track, rgba(0, 0, 0, 0.07)); overflow: hidden; }
     .fill { display: block; height: 100%; border-radius: inherit; transition: width 260ms ease; }
   `,

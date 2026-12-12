@@ -71,7 +71,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
       padding: 0 var(--app-gutter) 24px;
     }
     .tile {
-      --accent: #6c5ce7;
+      --accent: #1f4e9e;
       position: relative;
       display: flex;
       flex-direction: column;

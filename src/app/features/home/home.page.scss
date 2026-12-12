@@ -21,7 +21,7 @@
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  background: linear-gradient(90deg, var(--ion-color-primary), var(--ion-color-secondary));
+  background: var(--app-brand-gradient);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -88,7 +88,7 @@
 }
 
 .chip {
-  --accent: #6c5ce7;
+  --accent: #1f4e9e;
   display: inline-flex;
   align-items: center;
   gap: 8px;

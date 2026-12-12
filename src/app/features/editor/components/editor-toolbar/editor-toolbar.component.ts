@@ -89,15 +89,15 @@ import { SaveStatus } from '../../../../core/persistence/coloring-persistence.se
       border: 0;
       border-radius: 14px;
       background: transparent;
-      color: var(--app-text, #2b2540);
+      color: var(--app-text, #14213d);
       font: inherit;
       cursor: pointer;
       transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
     }
     .tool ion-icon { font-size: 22px; }
     .tool:disabled { opacity: 0.35; cursor: default; }
-    .tool.is-active { background: var(--app-primary-soft, rgba(108, 92, 231, 0.14)); color: var(--ion-color-primary, #6c5ce7); }
-    .tool:focus-visible { outline: 2px solid var(--ion-color-primary, #6c5ce7); outline-offset: -2px; }
+    .tool.is-active { background: var(--app-primary-soft, rgba(31, 78, 158, 0.14)); color: var(--ion-color-primary, #1f4e9e); }
+    .tool:focus-visible { outline: 2px solid var(--ion-color-primary, #1f4e9e); outline-offset: -2px; }
     .caption {
       font-size: 10.5px;
       line-height: 1.1;
@@ -105,7 +105,7 @@ import { SaveStatus } from '../../../../core/persistence/coloring-persistence.se
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
-      color: var(--app-text-muted, #6b6680);
+      color: var(--app-text-muted, #56627a);
     }
     .tool.is-active .caption { color: inherit; font-weight: 600; }
     .save-status[data-status='error'] { color: var(--ion-color-danger, #c00); font-weight: 600; }

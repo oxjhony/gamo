@@ -35,12 +35,12 @@ import { alertCircleOutline, brushOutline, imagesOutline, sparklesOutline, timeO
       height: 64px;
       margin-bottom: 6px;
       border-radius: 22px;
-      background: var(--app-primary-soft, rgba(108, 92, 231, 0.12));
-      color: var(--ion-color-primary, #6c5ce7);
+      background: var(--app-primary-soft, rgba(31, 78, 158, 0.12));
+      color: var(--ion-color-primary, #1f4e9e);
       font-size: 30px;
     }
-    .title { margin: 0; font-size: 16px; font-weight: 700; color: var(--app-text, #2b2540); }
-    .message { margin: 0; max-width: 320px; font-size: 14px; line-height: 1.45; color: var(--app-text-muted, #6b6680); white-space: pre-line; }
+    .title { margin: 0; font-size: 16px; font-weight: 700; color: var(--app-text, #14213d); }
+    .message { margin: 0; max-width: 320px; font-size: 14px; line-height: 1.45; color: var(--app-text-muted, #56627a); white-space: pre-line; }
     .actions:not(:empty) { margin-top: 10px; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

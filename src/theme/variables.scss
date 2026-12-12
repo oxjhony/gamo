@@ -1,30 +1,30 @@
 // Identidad visual de Colozi: creativa y relajada, apta para niños y adultos.
-// Violeta (creatividad) + coral (calidez) + verde azulado (calma), sobre fondos cálidos y suaves.
+// Colores del logotipo: azul noche del fondo + rojo, naranja, verde y turquesa del plumaje del loro.
 // Más información: https://ionicframework.com/docs/theming/
 
 :root {
   --ion-font-family: 'Segoe UI Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 
-  --ion-color-primary: #6c5ce7;
-  --ion-color-primary-rgb: 108, 92, 231;
+  --ion-color-primary: #1f4e9e;
+  --ion-color-primary-rgb: 31, 78, 158;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #5f51cb;
-  --ion-color-primary-tint: #7b6ce9;
+  --ion-color-primary-shade: #1b458b;
+  --ion-color-primary-tint: #3560a8;
 
-  --ion-color-secondary: #ff8a6b;
-  --ion-color-secondary-rgb: 255, 138, 107;
-  --ion-color-secondary-contrast: #1f1f1f;
-  --ion-color-secondary-contrast-rgb: 31, 31, 31;
-  --ion-color-secondary-shade: #e0795e;
-  --ion-color-secondary-tint: #ff967a;
+  --ion-color-secondary: #dd3f1d;
+  --ion-color-secondary-rgb: 221, 63, 29;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #c2371a;
+  --ion-color-secondary-tint: #e05234;
 
-  --ion-color-tertiary: #14b8a6;
-  --ion-color-tertiary-rgb: 20, 184, 166;
+  --ion-color-tertiary: #0f8a8f;
+  --ion-color-tertiary-rgb: 15, 138, 143;
   --ion-color-tertiary-contrast: #ffffff;
   --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-  --ion-color-tertiary-shade: #12a292;
-  --ion-color-tertiary-tint: #2cbfb0;
+  --ion-color-tertiary-shade: #0d797e;
+  --ion-color-tertiary-tint: #27969a;
 
   --ion-color-success: #2a9d6f;
   --ion-color-success-rgb: 42, 157, 111;
@@ -34,22 +34,25 @@
   --ion-color-success-tint: #3fa77d;
 
   // Tokens propios de la app.
-  --app-bg: #f7f5fb;
+  --app-bg: #f4f7fc;
   --app-surface: #ffffff;
-  --app-surface-2: #efecf6;
+  --app-surface-2: #e8eef8;
   --app-paper: #fbfaf7;
-  --app-canvas-bg: #efece6;
-  --app-text: #2b2540;
-  --app-text-muted: #6b6680;
-  --app-border: rgba(43, 37, 64, 0.1);
-  --app-track: rgba(43, 37, 64, 0.08);
+  --app-canvas-bg: #e6ebf3;
+  --app-text: #14213d;
+  --app-text-muted: #56627a;
+  --app-border: rgba(20, 33, 61, 0.1);
+  --app-track: rgba(20, 33, 61, 0.09);
   --app-glass: rgba(255, 255, 255, 0.86);
-  --app-primary-soft: rgba(108, 92, 231, 0.12);
-  --app-secondary-soft: rgba(255, 138, 107, 0.16);
+  // Nombre de la app: rojo → naranja. Barras de progreso: el plumaje completo.
+  --app-brand-gradient: linear-gradient(90deg, #d3230f, #e8590c);
+  --app-progress-gradient: linear-gradient(90deg, #14a0a8, #4aa832, #f5b50a, #e8321a);
+  --app-primary-soft: rgba(31, 78, 158, 0.12);
+  --app-secondary-soft: rgba(221, 63, 29, 0.13);
   --app-success-soft: rgba(42, 157, 111, 0.14);
   --app-danger-soft: rgba(235, 68, 90, 0.1);
-  --app-shadow-sm: 0 1px 2px rgba(30, 20, 60, 0.05), 0 4px 14px rgba(30, 20, 60, 0.06);
-  --app-shadow-md: 0 6px 20px rgba(30, 20, 60, 0.12);
+  --app-shadow-sm: 0 1px 2px rgba(11, 26, 56, 0.05), 0 4px 14px rgba(11, 26, 56, 0.06);
+  --app-shadow-md: 0 6px 20px rgba(11, 26, 56, 0.12);
   --app-radius-md: 14px;
   --app-radius-lg: 20px;
   --app-gutter: 16px;
@@ -61,24 +64,32 @@
 // Tema oscuro (clase que aplica ThemeService). Ionic ya define sus colores base;
 // aquí se ajustan los tokens propios para mantener el mismo carácter.
 :root.ion-palette-dark {
-  --ion-color-primary: #9d8ffa;
-  --ion-color-primary-rgb: 157, 143, 250;
-  --ion-color-primary-contrast: #16121f;
-  --ion-color-primary-contrast-rgb: 22, 18, 31;
-  --ion-color-primary-shade: #8a7edc;
-  --ion-color-primary-tint: #a79afb;
+  --ion-color-primary: #86b2ff;
+  --ion-color-primary-rgb: 134, 178, 255;
+  --ion-color-primary-contrast: #0a1426;
+  --ion-color-primary-contrast-rgb: 10, 20, 38;
+  --ion-color-primary-shade: #769de0;
+  --ion-color-primary-tint: #92baff;
 
-  --app-bg: #14121b;
-  --app-surface: #1f1c29;
-  --app-surface-2: #2a2637;
+  --ion-color-secondary: #ff8055;
+  --ion-color-secondary-rgb: 255, 128, 85;
+  --ion-color-secondary-contrast: #0a1426;
+  --ion-color-secondary-contrast-rgb: 10, 20, 38;
+  --ion-color-secondary-shade: #e0714b;
+  --ion-color-secondary-tint: #ff8d66;
+
+  --app-bg: #0a1426;
+  --app-surface: #13213a;
+  --app-surface-2: #1d2e4d;
   --app-paper: #f4f1ea; // Las ilustraciones se ven sobre "papel" también en oscuro.
-  --app-canvas-bg: #24212e;
-  --app-text: #f1eff8;
-  --app-text-muted: #a8a3bb;
+  --app-canvas-bg: #16243d;
+  --app-text: #eef3fc;
+  --app-text-muted: #a3b1ca;
   --app-border: rgba(255, 255, 255, 0.1);
   --app-track: rgba(255, 255, 255, 0.1);
-  --app-glass: rgba(42, 38, 55, 0.86);
-  --app-primary-soft: rgba(157, 143, 250, 0.18);
+  --app-glass: rgba(29, 46, 77, 0.86);
+  --app-brand-gradient: linear-gradient(90deg, #ff6a4d, #ffb02e);
+  --app-primary-soft: rgba(134, 178, 255, 0.18);
   --app-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
   --app-shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
 

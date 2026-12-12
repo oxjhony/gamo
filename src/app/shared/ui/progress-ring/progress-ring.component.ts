@@ -34,7 +34,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
     circle { fill: none; }
     .track { stroke: var(--app-track, rgba(0, 0, 0, 0.08)); }
     .value {
-      stroke: var(--ring-color, var(--ion-color-primary, #6c5ce7));
+      stroke: var(--ring-color, var(--ion-color-primary, #1f4e9e));
       stroke-linecap: round;
       transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -42,7 +42,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
       position: absolute;
       font-weight: 800;
       font-size: calc(var(--ring-font, 22px));
-      color: var(--app-text, #2b2540);
+      color: var(--app-text, #14213d);
       font-variant-numeric: tabular-nums;
     }
     .label small { font-size: 0.55em; font-weight: 700; margin-left: 1px; }

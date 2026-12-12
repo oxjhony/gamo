@@ -19,7 +19,7 @@ const VISUALS: Readonly<Record<string, CategoryVisual>> = {
   paisajes: { icon: 'image', color: '#22aab0' },
 };
 
-const FALLBACK: CategoryVisual = { icon: 'color-palette', color: '#6c5ce7' };
+const FALLBACK: CategoryVisual = { icon: 'color-palette', color: '#1f4e9e' };
 
 let registered = false;
 

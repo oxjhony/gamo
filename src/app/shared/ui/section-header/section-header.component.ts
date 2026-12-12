@@ -25,8 +25,8 @@ import { I18nService } from '../../../core/i18n/i18n.service';
   styles: `
     :host { display: block; }
     .header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 var(--app-gutter, 16px); margin: 22px 0 10px; }
-    h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--app-text, #2b2540); }
-    p { margin: 2px 0 0; font-size: 13px; color: var(--app-text-muted, #6b6680); }
+    h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--app-text, #14213d); }
+    p { margin: 2px 0 0; font-size: 13px; color: var(--app-text-muted, #56627a); }
     .more {
       display: inline-flex;
       align-items: center;
@@ -34,7 +34,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
       flex: 0 0 auto;
       font-size: 13px;
       font-weight: 700;
-      color: var(--ion-color-primary, #6c5ce7);
+      color: var(--ion-color-primary, #1f4e9e);
       text-decoration: none;
       padding: 6px 0;
     }

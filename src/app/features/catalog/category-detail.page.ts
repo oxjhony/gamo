@@ -79,7 +79,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
   `,
   styles: `
     .banner {
-      --accent: #6c5ce7;
+      --accent: #1f4e9e;
       display: flex;
       align-items: center;
       gap: 14px;
