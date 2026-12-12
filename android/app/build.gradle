@@ -16,10 +16,10 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.gamicolor.app"
+    namespace = "com.colozi.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.gamicolor.app"
+        applicationId "com.colozi.app"
         minSdkVersion rootProject.ext.minSdkVersion
         // Sin esta línea el APK hereda targetSdk = minSdk (26): Play lo rechaza y Android aplica compatibilidad antigua.
         targetSdkVersion rootProject.ext.targetSdkVersion

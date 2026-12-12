@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonHeader, IonIcon, IonSpinner, IonToolbar, ViewWillEnter } from '@ionic/angular';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { LibraryService } from '../../core/library/library.service';
 import { AppLogoComponent } from '../../shared/ui/app-logo/app-logo.component';
 import { ArtworkCardComponent } from '../../shared/ui/artwork-card/artwork-card.component';
@@ -35,6 +36,8 @@ import { SectionHeaderComponent } from '../../shared/ui/section-header/section-h
 })
 export class HomePage implements ViewWillEnter {
   protected readonly library = inject(LibraryService);
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
   protected readonly visual = categoryVisual;
 
   constructor() {
@@ -50,6 +53,7 @@ export class HomePage implements ViewWillEnter {
   }
 
   categoryTitle(id: string): string | null {
-    return this.library.category(id)?.title ?? null;
+    const title = this.library.category(id)?.title;
+    return title ? this.i18n.content(title) : null;
   }
 }

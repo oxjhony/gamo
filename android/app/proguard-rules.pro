@@ -20,7 +20,7 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
-# --- gamiColor ---------------------------------------------------------------
+# --- Colozi ---------------------------------------------------------------
 # Google Tink (androidx.security-crypto, dependencia de @capacitor-community/sqlite) hace referencia
 # a anotaciones que solo existen al compilar. No hay código que ejecutar: R8 solo debe ignorarlas.
 # Las reglas de SQLCipher y de los plugins de Capacitor ya vienen en sus propias librerías.

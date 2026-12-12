@@ -1,4 +1,4 @@
-# gamiColor — Informe técnico de la Fase 5 (validación, optimización y compilación móvil)
+# Colozi — Informe técnico de la Fase 5 (validación, optimización y compilación móvil)
 
 Fecha: 2026-12-10.
 Alcance: el proyecto completo tras las fases 1, 2 y 3. La **Fase 4 (gamificación: estrellas, logros, niveles, desbloqueo) no está implementada**; lo que depende de ella se indica como "no aplicable".
@@ -163,7 +163,7 @@ Incluyen el motor de coloreado, el historial, el parser (integridad de paletas),
 **Pruebas pendientes en un dispositivo real** (no ejecutadas):
 
 1. Instalar `app-debug.apk`. Comprobar el arranque, la pantalla de inicio, el icono adaptable y la vibración.
-2. Colorear y cerrar la app desde "Recientes", o matarla con `adb shell am kill com.gamicolor.app`, y reabrirla: el progreso debe seguir.
+2. Colorear y cerrar la app desde "Recientes", o matarla con `adb shell am kill com.colozi.app`, y reabrirla: el progreso debe seguir.
 3. Modo avión desde el primer arranque: todo debe funcionar.
 4. Rotación y tableta.
 5. Repetir los puntos 1–3 con el APK de publicación (R8).
@@ -223,7 +223,7 @@ Si cambia el logotipo, regenera los iconos y el splash: `npm run android:assets`
 
 1. **Crear la clave de subida** (una sola vez; guárdala fuera del repositorio y con copia de seguridad):
    ```bash
-   keytool -genkeypair -v -keystore android/gamicolor-release.jks -alias gamicolor \
+   keytool -genkeypair -v -keystore android/colozi-release.jks -alias colozi \
      -keyalg RSA -keysize 2048 -validity 10000
    ```
 2. **Configurar la firma**: copia `android/keystore.properties.example` como `android/keystore.properties` y rellena las contraseñas. Ese archivo y los `.jks` están en `.gitignore`. Sin él, el release se genera sin firmar.

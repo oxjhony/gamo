@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronForward } from 'ionicons/icons';
+import { I18nService } from '../../../core/i18n/i18n.service';
 
 /** Título de sección con enlace opcional ("Ver todo"). */
 @Component({
@@ -17,7 +18,7 @@ import { chevronForward } from 'ionicons/icons';
         }
       </div>
       @if (link()) {
-        <a class="more" [routerLink]="link()">{{ linkLabel() }}<ion-icon name="chevron-forward" aria-hidden="true"></ion-icon></a>
+        <a class="more" [routerLink]="link()">{{ t().common.seeAll }}<ion-icon name="chevron-forward" aria-hidden="true"></ion-icon></a>
       }
     </div>
   `,
@@ -44,7 +45,7 @@ export class SectionHeaderComponent {
   readonly heading = input.required<string>();
   readonly subtitle = input('');
   readonly link = input<string | readonly string[] | null>(null);
-  readonly linkLabel = input('Ver todo');
+  protected readonly t = inject(I18nService).t;
 
   constructor() {
     addIcons({ chevronForward });

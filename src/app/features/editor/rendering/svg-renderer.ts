@@ -86,7 +86,6 @@ export class SvgRenderer {
       svg.classList.add('artwork-preview-svg');
     } else {
       svg.setAttribute('role', 'group');
-      svg.setAttribute('aria-label', definition.title);
       svg.classList.add('artwork-svg');
     }
 
@@ -192,10 +191,6 @@ export class SvgRenderer {
         region.el.setAttribute('fill', fill);
         region.el.classList.toggle('is-completed', isCompleted);
         region.el.setAttribute('data-completed', String(isCompleted));
-        region.el.setAttribute(
-          'aria-label',
-          `${region.def.name}, número ${region.def.number}, ${isCompleted ? 'completada' : 'pendiente'}`,
-        );
         // Número completado: se oculta.
         region.label?.classList.toggle('is-completed', isCompleted);
         this.setRevealed(id, region.el, isCompleted);
@@ -208,6 +203,20 @@ export class SvgRenderer {
       this.applied.set(id, { completed: isCompleted, highlighted: isHighlighted });
     }
     return changed;
+  }
+
+  /**
+   * Etiquetas para lectores de pantalla, ya traducidas. Llamar después de `sync`:
+   * solo toca los nodos cuyo texto cambió (estado o idioma).
+   */
+  setAccessibleLabels(title: string, describe: (region: RegionDefinition, completed: boolean) => string): void {
+    this.svg?.setAttribute('aria-label', title);
+    for (const [id, region] of this.regions) {
+      const text = describe(region.def, this.applied.get(id)?.completed ?? false);
+      if (region.el.getAttribute('aria-label') !== text) {
+        region.el.setAttribute('aria-label', text);
+      }
+    }
   }
 
   /** Breve destello sobre una región recién completada. */

@@ -11,6 +11,7 @@ import {
   IonToolbar,
   ViewWillEnter,
 } from '@ionic/angular';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { LibraryService } from '../../core/library/library.service';
 import { ArtworkCardComponent } from '../../shared/ui/artwork-card/artwork-card.component';
 import { categoryVisual, registerCategoryIcons } from '../../shared/ui/category-visuals';
@@ -36,16 +37,16 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
     <ion-header class="ion-no-border">
       <ion-toolbar class="page-toolbar">
         <ion-buttons slot="start">
-          <ion-back-button defaultHref="/categories" text="" aria-label="Volver a categorías"></ion-back-button>
+          <ion-back-button defaultHref="/categories" text="" [attr.aria-label]="t().categories.backLabel"></ion-back-button>
         </ion-buttons>
-        <ion-title>{{ category()?.title ?? 'Categoría' }}</ion-title>
+        <ion-title>{{ title() }}</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="app-page">
       @switch (library.status()) {
         @case ('error') {
-          <app-empty-state icon="alert-circle-outline" [alert]="true" heading="No se pudo cargar el catálogo" [message]="library.error() ?? ''">
-            <ion-button shape="round" (click)="refresh()">Reintentar</ion-button>
+          <app-empty-state icon="alert-circle-outline" [alert]="true" [heading]="t().common.catalogError" [message]="t().common.tryAgain">
+            <ion-button shape="round" (click)="refresh()">{{ t().common.retry }}</ion-button>
           </app-empty-state>
         }
         @case ('ready') {
@@ -53,8 +54,8 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
             <div class="banner" [style.--accent]="visual().color">
               <span class="icon"><ion-icon [name]="visual().icon" aria-hidden="true"></ion-icon></span>
               <div>
-                <p class="description">{{ c.description }}</p>
-                <p class="count">{{ entries().length }} {{ entries().length === 1 ? 'dibujo' : 'dibujos' }}</p>
+                <p class="description">{{ i18n.content(c.description ?? '') }}</p>
+                <p class="count">{{ t().common.drawings(entries().length) }}</p>
               </div>
             </div>
             @if (entries().length > 0) {
@@ -64,14 +65,14 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
                 }
               </div>
             } @else {
-              <app-empty-state icon="brush-outline" heading="Próximamente" message="Todavía no hay dibujos en esta categoría. Explora las demás mientras tanto." />
+              <app-empty-state icon="brush-outline" [heading]="t().common.comingSoon" [message]="t().categories.empty" />
             }
           } @else {
-            <app-empty-state icon="alert-circle-outline" heading="Categoría no encontrada" />
+            <app-empty-state icon="alert-circle-outline" [heading]="t().categories.notFound" />
           }
         }
         @default {
-          <div class="loading"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
+          <div class="loading"><ion-spinner name="crescent" [attr.aria-label]="t().common.loading"></ion-spinner></div>
         }
       }
     </ion-content>
@@ -115,7 +116,13 @@ export class CategoryDetailPage implements ViewWillEnter {
   readonly categoryId = input.required<string>();
 
   protected readonly library = inject(LibraryService);
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
   protected readonly category = computed(() => this.library.categories().find((c) => c.id === this.categoryId()) ?? null);
+  protected readonly title = computed(() => {
+    const category = this.category();
+    return category ? this.i18n.content(category.title) : this.t().categories.fallbackTitle;
+  });
   protected readonly entries = computed(() =>
     this.library.entries().filter((e) => e.artwork.categoryId === this.categoryId()),
   );

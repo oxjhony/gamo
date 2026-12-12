@@ -1,5 +1,5 @@
 /**
- * Convierte una foto en una ilustración de "revelar la imagen" para gamiColor.
+ * Convierte una foto en una ilustración de "revelar la imagen" para Colozi.
  *
  * Uso:
  *   node tools/photo-artwork/segment-photo.mjs tools/photo-artwork/configs/escudo-foto-01.json

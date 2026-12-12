@@ -12,6 +12,7 @@ import {
   ToastController,
   ViewWillLeave,
 } from '@ionic/angular';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { ColoringPersistenceService } from '../../../core/persistence/coloring-persistence.service';
 import { HapticsService } from '../../../core/platform/haptics.service';
 import { contrastingInk } from '../../../domain/color/color';
@@ -67,6 +68,8 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
   readonly artworkId = input.required<string>();
 
   protected readonly session = inject(ColoringSessionService);
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
   protected readonly palette = inject(PaletteService);
   protected readonly persistence = inject(ColoringPersistenceService);
   private readonly haptics = inject(HapticsService);
@@ -80,6 +83,10 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
   protected readonly attention = signal<PaletteAttention | null>(null);
   protected readonly saving = signal(false);
   protected readonly progressPercent = computed(() => Math.round(this.session.progress() * 100));
+  protected readonly title = computed(() => {
+    const artwork = this.session.artwork();
+    return artwork ? this.i18n.content(artwork.definition.title) : this.t().editor.loadingTitle;
+  });
   protected readonly canvasScale = computed(() => this.canvas()?.scale() ?? 1);
   /** Avance del número seleccionado: cuántas regiones le quedan. */
   protected readonly selectedProgress = computed<ColorProgress | null>(() => {
@@ -133,12 +140,13 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
   }
 
   async confirmReset(): Promise<void> {
+    const t = this.t().editor;
     const alert = await this.alerts.create({
-      header: 'Restablecer ilustración',
-      message: 'Se borrarán todos los colores. Podrás deshacerlo mientras sigas en esta pantalla.',
+      header: t.resetTitle,
+      message: t.resetMessage,
       buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        { text: 'Restablecer', role: 'destructive', handler: () => void this.session.reset() },
+        { text: t.cancel, role: 'cancel' },
+        { text: t.resetConfirm, role: 'destructive', handler: () => void this.session.reset() },
       ],
     });
     await alert.present();
@@ -163,12 +171,13 @@ export class EditorPage implements ViewWillLeave, OnDestroy {
       return;
     }
     this.saving.set(true);
-    let message = 'Progreso guardado';
+    let message = this.t().editor.saved;
     let color = 'success';
     try {
       await this.session.saveNow();
     } catch (error) {
-      message = `No se pudo guardar: ${error instanceof Error ? error.message : String(error)}`;
+      console.error('[editor] No se pudo guardar', error);
+      message = this.t().editor.saveError;
       color = 'danger';
     } finally {
       this.saving.set(false);

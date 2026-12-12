@@ -21,6 +21,7 @@ export default defineConfig({
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
+    locale: 'es-CO',
     trace: 'retain-on-failure',
   },
   webServer: {

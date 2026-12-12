@@ -1,4 +1,4 @@
-<div class="palette" role="radiogroup" aria-label="Paleta numerada" data-testid="palette">
+<div class="palette" role="radiogroup" [attr.aria-label]="t().palette.label" data-testid="palette">
   @for (item of items(); track item.color.id) {
     <button
       type="button"

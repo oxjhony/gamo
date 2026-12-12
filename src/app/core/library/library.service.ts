@@ -68,6 +68,7 @@ export class LibraryService {
     try {
       catalog = await this.artworks.getCatalog();
     } catch (e) {
+      console.error('[library] No se pudo cargar el catálogo', e);
       if (request === this.refreshRequest) {
         this.error.set(e instanceof Error ? e.message : String(e));
         this.status.set('error');

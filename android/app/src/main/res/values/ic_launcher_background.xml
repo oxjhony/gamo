@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#7C6CF2</color>
-    <!-- Pantalla de inicio (Android 12+): mismo fondo que la app y círculo con el color del logotipo. -->
-    <color name="splash_background">#F7F5FB</color>
-    <color name="splash_icon_background">#7C6CF2</color>
+    <!-- Azul noche del fondo del logotipo. -->
+    <color name="ic_launcher_background">#0B1A38</color>
+    <!-- Pantalla de inicio (Android 12+): el logotipo en un círculo sobre el mismo azul. -->
+    <color name="splash_background">#0B1A38</color>
+    <color name="splash_icon_background">#0B1A38</color>
 </resources>

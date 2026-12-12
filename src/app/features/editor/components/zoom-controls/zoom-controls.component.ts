@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { add, expand, remove } from 'ionicons/icons';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 
 /**
  * Controles de zoom flotantes sobre el lienzo: acercar, alejar y ver la ilustración completa.
@@ -11,16 +12,16 @@ import { add, expand, remove } from 'ionicons/icons';
   selector: 'app-zoom-controls',
   imports: [IonIcon],
   template: `
-    <div class="zoom" role="group" aria-label="Zoom">
-      <button type="button" aria-label="Acercar" data-testid="zoom-in" [disabled]="scale() >= max() - 0.001" (click)="zoomIn.emit()">
+    <div class="zoom" role="group" [attr.aria-label]="t().zoom.label">
+      <button type="button" [attr.aria-label]="t().zoom.in" data-testid="zoom-in" [disabled]="scale() >= max() - 0.001" (click)="zoomIn.emit()">
         <ion-icon name="add" aria-hidden="true"></ion-icon>
       </button>
       <span class="level" data-testid="zoom-level" aria-live="polite">{{ percent() }}%</span>
-      <button type="button" aria-label="Alejar" data-testid="zoom-out" [disabled]="scale() <= min() + 0.001" (click)="zoomOut.emit()">
+      <button type="button" [attr.aria-label]="t().zoom.out" data-testid="zoom-out" [disabled]="scale() <= min() + 0.001" (click)="zoomOut.emit()">
         <ion-icon name="remove" aria-hidden="true"></ion-icon>
       </button>
       <span class="divider" aria-hidden="true"></span>
-      <button type="button" aria-label="Ver ilustración completa" data-testid="fit" (click)="fit.emit()">
+      <button type="button" [attr.aria-label]="t().zoom.fit" data-testid="fit" (click)="fit.emit()">
         <ion-icon name="expand" aria-hidden="true"></ion-icon>
       </button>
     </div>
@@ -67,6 +68,8 @@ import { add, expand, remove } from 'ionicons/icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZoomControlsComponent {
+  protected readonly t = inject(I18nService).t;
+
   readonly scale = input(1);
   readonly min = input(1);
   readonly max = input(8);

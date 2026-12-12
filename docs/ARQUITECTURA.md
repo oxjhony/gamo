@@ -1,4 +1,4 @@
-# gamiColor — Documento técnico de arquitectura (Fase 1)
+# Colozi — Documento técnico de arquitectura (Fase 1)
 
 > Estado: propuesta previa a la implementación.
 > Fecha: 2026-12-05.

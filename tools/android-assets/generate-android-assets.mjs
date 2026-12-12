@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Genera los iconos y las pantallas de inicio de Android a partir del logotipo de gamiColor
- * (el mismo dibujo que src/app/shared/ui/app-logo). Usa Playwright (Chrome instalado) para
- * rasterizar el SVG a cada densidad.
+ * Genera los iconos y las pantallas de inicio a partir del logotipo oficial de Colozi
+ * (tools/android-assets/logo-source.jpg). Usa Playwright (Chrome instalado) para recortar y escalar.
  *
  * Uso:  node tools/android-assets/generate-android-assets.mjs
  *
@@ -10,36 +9,44 @@
  *  - mipmap-* / ic_launcher.png y ic_launcher_round.png  (icono clásico, Android < 8)
  *  - mipmap-* / ic_launcher_foreground.png                (capa frontal del icono adaptable, 108 dp)
  *  - drawable*, drawable-port-*, drawable-land-* / splash.png (pantalla de inicio, Android < 12)
- * El fondo del icono adaptable y la pantalla de inicio de Android 12+ se definen en XML
- * (res/drawable/ic_launcher_background.xml y res/values/styles.xml).
+ *  - src/assets/icon/logo.png y favicon.png               (cabecera de la app y pestaña web)
+ *  - store/icon-512.png                                   (ficha de Google Play)
+ * Los colores de la pantalla de inicio de Android 12+ están en res/values/ic_launcher_background.xml.
  */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const RES = path.resolve('android/app/src/main/res');
-const GRADIENT_FROM = '#7c6cf2';
-const GRADIENT_TO = '#ff8a6b';
-const SPLASH_BG = '#f7f5fb';
+const SPLASH_BG = '#0b1a38';
 
-/** Paleta blanca con cuatro gotas de color, en un lienzo de 48×48. */
-const PALETTE = `
-  <path d="M24 9c-8.8 0-16 6.2-16 14.2 0 6.6 5 11.8 11.5 11.8 2 0 3-1.1 3-2.5 0-1.8-1.4-2.3-1.4-3.9 0-1.5 1.2-2.6 2.8-2.6h3.6C34.9 26 40 22.4 40 17.4 40 12.4 32.8 9 24 9z" fill="#fff"/>
-  <circle cx="16" cy="20" r="3.2" fill="#ffd166"/>
-  <circle cx="22.5" cy="15" r="3.2" fill="#ef476f"/>
-  <circle cx="30.5" cy="15.6" r="3.2" fill="#06b6a4"/>
-  <circle cx="16.8" cy="27.6" r="3.2" fill="#5b8def"/>`;
+const SOURCE = `data:image/jpeg;base64,${fs.readFileSync(path.resolve('tools/android-assets/logo-source.jpg')).toString('base64')}`;
+const SOURCE_SIZE = { width: 895, height: 1120 };
 
-const GRADIENT = `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-  <stop offset="0" stop-color="${GRADIENT_FROM}"/><stop offset="1" stop-color="${GRADIENT_TO}"/></linearGradient></defs>`;
+/** Encuadre de la cabeza del loro, en píxeles de la imagen original (centro y lado del cuadrado). */
+const HEAD = { x: 515, y: 250, size: 480 };
+/** El icono adaptable mide 108 dp y solo se ven los 72 centrales: se amplía el encuadre en esa proporción. */
+const HEAD_ADAPTIVE = { ...HEAD, size: HEAD.size * (108 / 72) };
 
-// El dibujo ocupa 24..40 en x y 9..35 en y: se centra desplazándolo (-24, -22) alrededor del centro.
-const centered = (scale) => `<g transform="translate(24 24) scale(${scale}) translate(-24 -22)">${PALETTE}</g>`;
+/**
+ * SVG cuadrado con el encuadre indicado. Si se sale por arriba, el hueco se rellena
+ * estirando la primera franja de la imagen para que el fondo continúe sin cortes.
+ */
+function logoSvg(frame, shape = '') {
+  const x = frame.x - frame.size / 2;
+  const y = frame.y - frame.size / 2;
+  const pad = Math.max(0, -y);
+  const { width, height } = SOURCE_SIZE;
+  const strip = pad
+    ? `<svg x="0" y="${-pad}" width="${width}" height="${pad + 1}" viewBox="0 0 ${width} 2" preserveAspectRatio="none"><image href="${SOURCE}" width="${width}" height="${height}"/></svg>`
+    : '';
+  const r = { rounded: frame.size * 0.23, round: frame.size / 2 }[shape] ?? 0;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${frame.size} ${frame.size}"><defs><clipPath id="c"><rect x="${x}" y="${y}" width="${frame.size}" height="${frame.size}" rx="${r}"/></clipPath></defs><g clip-path="url(#c)">${strip}<image href="${SOURCE}" width="${width}" height="${height}"/></g></svg>`;
+}
 
-const svgSquare = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${GRADIENT}<rect width="48" height="48" rx="11" fill="url(#g)"/>${centered(1)}</svg>`;
-const svgRound = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${GRADIENT}<circle cx="24" cy="24" r="24" fill="url(#g)"/>${centered(0.92)}</svg>`;
-// Capa frontal del icono adaptable: 108 dp con zona segura de 66 dp → el dibujo ocupa ~55 % del lienzo.
-const svgForeground = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${centered(0.62)}</svg>`;
+const svgSquare = logoSvg(HEAD, 'rounded');
+const svgRound = logoSvg(HEAD, 'round');
+const svgForeground = logoSvg(HEAD_ADAPTIVE);
 
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
@@ -74,9 +81,8 @@ function splashHtml(width, height) {
   return `<html><body style="margin:0;width:${width}px;height:${height}px;background:${SPLASH_BG};
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${Math.round(font * 0.8)}px;
     font-family:'Segoe UI',system-ui,sans-serif">
-    ${svgSquare.replace('<svg ', `<svg width="${logo}" height="${logo}" style="filter:drop-shadow(0 ${Math.round(logo * 0.06)}px ${Math.round(logo * 0.12)}px rgba(108,92,231,.3))" `)}
-    <div style="font-size:${font}px;font-weight:800;letter-spacing:-0.02em;
-      background:linear-gradient(90deg,#6c5ce7,#ff8a6b);-webkit-background-clip:text;color:transparent">gamiColor</div>
+    ${svgSquare.replace('<svg ', `<svg width="${logo}" height="${logo}" style="filter:drop-shadow(0 ${Math.round(logo * 0.06)}px ${Math.round(logo * 0.12)}px rgba(0,0,0,.45))" `)}
+    <div style="font-size:${font}px;font-weight:800;letter-spacing:-0.02em;color:#fff">Colozi</div>
   </body></html>`;
 }
 
@@ -98,8 +104,13 @@ for (const [folder, [w, h]] of Object.entries(SPLASHES)) {
   await render(splashHtml(w, h), w, h, path.join(RES, folder, 'splash.png'), { transparent: false });
 }
 
+await render(svgSquare, 144, 144, path.resolve('src/assets/icon/logo.png'));
+await render(svgSquare, 64, 64, path.resolve('src/assets/icon/favicon.png'));
+// Google Play aplica sus propias esquinas redondeadas: se entrega el cuadrado completo.
+await render(logoSvg(HEAD), 512, 512, path.resolve('store/icon-512.png'), { transparent: false });
+
 await browser.close();
-console.log(`Generadas ${count} imágenes en ${RES}`);
+console.log(`Generadas ${count} imágenes`);
 
 async function launchBrowser() {
   for (const channel of ['chrome', 'msedge', undefined]) {

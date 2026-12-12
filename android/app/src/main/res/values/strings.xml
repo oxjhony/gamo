@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">gamiColor</string>
-    <string name="title_activity_main">gamiColor</string>
-    <string name="package_name">com.gamicolor.app</string>
-    <string name="custom_url_scheme">com.gamicolor.app</string>
+    <string name="app_name">Colozi</string>
+    <string name="title_activity_main">Colozi</string>
+    <string name="package_name">com.colozi.app</string>
+    <string name="custom_url_scheme">com.colozi.app</string>
 </resources>

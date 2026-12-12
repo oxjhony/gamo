@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { IonIcon, IonRippleEffect } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { arrowRedo, arrowUndo, bulb, bulbOutline, refresh, removeCircleOutline, save, saveOutline } from 'ionicons/icons';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { SaveStatus } from '../../../../core/persistence/coloring-persistence.service';
 
 /** Barra de acciones del editor. Solo emite eventos; no conoce el motor. */
@@ -9,52 +10,52 @@ import { SaveStatus } from '../../../../core/persistence/coloring-persistence.se
   selector: 'app-editor-toolbar',
   imports: [IonIcon, IonRippleEffect],
   template: `
-    <div class="toolbar" role="toolbar" aria-label="Acciones del editor">
-      <button type="button" class="tool ion-activatable" aria-label="Deshacer" data-testid="undo" [disabled]="!canUndo()" (click)="undo.emit()">
+    <div class="toolbar" role="toolbar" [attr.aria-label]="t().toolbar.label">
+      <button type="button" class="tool ion-activatable" [attr.aria-label]="t().toolbar.undo" data-testid="undo" [disabled]="!canUndo()" (click)="undo.emit()">
         <ion-icon name="arrow-undo" aria-hidden="true"></ion-icon>
-        <span class="caption">Deshacer</span>
+        <span class="caption">{{ t().toolbar.undo }}</span>
         <ion-ripple-effect></ion-ripple-effect>
       </button>
-      <button type="button" class="tool ion-activatable" aria-label="Rehacer" data-testid="redo" [disabled]="!canRedo()" (click)="redo.emit()">
+      <button type="button" class="tool ion-activatable" [attr.aria-label]="t().toolbar.redo" data-testid="redo" [disabled]="!canRedo()" (click)="redo.emit()">
         <ion-icon name="arrow-redo" aria-hidden="true"></ion-icon>
-        <span class="caption">Rehacer</span>
+        <span class="caption">{{ t().toolbar.redo }}</span>
         <ion-ripple-effect></ion-ripple-effect>
       </button>
       <button
         type="button"
         class="tool ion-activatable"
         [class.is-active]="highlighting()"
-        aria-label="Resaltar regiones del número seleccionado"
+        [attr.aria-label]="t().toolbar.highlightLabel"
         data-testid="highlight"
         [attr.aria-pressed]="highlighting()"
         (click)="highlightToggle.emit()"
       >
         <ion-icon [name]="highlighting() ? 'bulb' : 'bulb-outline'" aria-hidden="true"></ion-icon>
-        <span class="caption">Resaltar</span>
+        <span class="caption">{{ t().toolbar.highlight }}</span>
         <ion-ripple-effect></ion-ripple-effect>
       </button>
       <button
         type="button"
         class="tool ion-activatable"
         [class.is-active]="erasing()"
-        aria-label="Borrar una región completada"
+        [attr.aria-label]="t().toolbar.eraseLabel"
         data-testid="erase"
         [attr.aria-pressed]="erasing()"
         (click)="eraseToggle.emit()"
       >
         <ion-icon name="remove-circle-outline" aria-hidden="true"></ion-icon>
-        <span class="caption">Borrar</span>
+        <span class="caption">{{ t().toolbar.erase }}</span>
         <ion-ripple-effect></ion-ripple-effect>
       </button>
-      <button type="button" class="tool ion-activatable" aria-label="Restablecer ilustración" data-testid="reset" [disabled]="!canReset()" (click)="resetRequest.emit()">
+      <button type="button" class="tool ion-activatable" [attr.aria-label]="t().editor.resetTitle" data-testid="reset" [disabled]="!canReset()" (click)="resetRequest.emit()">
         <ion-icon name="refresh" aria-hidden="true"></ion-icon>
-        <span class="caption">Reiniciar</span>
+        <span class="caption">{{ t().toolbar.reset }}</span>
         <ion-ripple-effect></ion-ripple-effect>
       </button>
       <button
         type="button"
         class="tool ion-activatable save-button"
-        aria-label="Guardar progreso"
+        [attr.aria-label]="t().toolbar.saveLabel"
         data-testid="save"
         [disabled]="saving()"
         (click)="saveRequest.emit()"
@@ -113,6 +114,8 @@ import { SaveStatus } from '../../../../core/persistence/coloring-persistence.se
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EditorToolbarComponent {
+  protected readonly t = inject(I18nService).t;
+
   readonly canUndo = input(false);
   readonly canRedo = input(false);
   readonly canReset = input(false);
@@ -136,13 +139,13 @@ export class EditorToolbarComponent {
     switch (this.saveStatus()) {
       case 'pending':
       case 'saving':
-        return 'Guardando…';
+        return this.t().toolbar.saving;
       case 'saved':
-        return 'Guardado';
+        return this.t().toolbar.saved;
       case 'error':
-        return 'Error';
+        return this.t().toolbar.error;
       default:
-        return 'Guardar';
+        return this.t().toolbar.save;
     }
   }
 }

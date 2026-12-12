@@ -43,7 +43,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- androidx.biometric (dependencia de @capacitor-community/sqlite) declara estos permisos para
-         bases de datos cifradas con huella. gamiColor no usa cifrado ni biometría: se quitan. -->
+         bases de datos cifradas con huella. Colozi no usa cifrado ni biometría: se quitan. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
 </manifest>

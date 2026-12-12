@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
 
 /** Anillo de progreso (0 a 1). Opcionalmente muestra el porcentaje en el centro. */
 @Component({
@@ -9,7 +10,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       [attr.height]="size()"
       [attr.viewBox]="'0 0 ' + size() + ' ' + size()"
       role="img"
-      [attr.aria-label]="percent() + '% completado'"
+      [attr.aria-label]="t().common.percentDone(percent())"
     >
       <circle class="track" [attr.cx]="center()" [attr.cy]="center()" [attr.r]="radius()" [attr.stroke-width]="stroke()" />
       <circle
@@ -50,6 +51,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProgressRingComponent {
+  protected readonly t = inject(I18nService).t;
+
   /** Progreso entre 0 y 1. */
   readonly value = input(0);
   readonly size = input(48);

@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { CompletionState } from '../../../../domain/coloring-engine/coloring-engine';
 import { LoadedArtwork, RegionId } from '../../../../domain/models/artwork.model';
 import { GestureInterpreter, PointerSample } from '../../gestures/gesture-interpreter';
@@ -56,6 +57,7 @@ export class ColoringCanvasComponent {
   private readonly viewportRef = viewChild.required<ElementRef<HTMLDivElement>>('viewport');
   private readonly stageRef = viewChild.required<ElementRef<HTMLDivElement>>('stage');
   private readonly selection = inject(RegionSelectionService);
+  private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly renderer = new SvgRenderer();
   private readonly viewport = new Viewport({ minScale: MIN_SCALE, maxScale: MAX_SCALE });
@@ -78,6 +80,10 @@ export class ColoringCanvasComponent {
         this.resetView();
       }
       const changed = this.renderer.sync(completed, highlighted);
+      const { regionLabel } = this.i18n.t().editor;
+      this.renderer.setAccessibleLabels(this.i18n.content(artwork.definition.title), (region, isCompleted) =>
+        regionLabel(this.i18n.content(region.name), region.number, isCompleted),
+      );
       if (this.pendingPulse && changed.includes(this.pendingPulse)) {
         this.renderer.pulse(this.pendingPulse);
       }

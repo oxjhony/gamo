@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, 
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmark } from 'ionicons/icons';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { contrastingInk } from '../../../../domain/color/color';
 import { ColorProgress } from '../../../../domain/coloring-engine/coloring-engine';
 import { ColorId, HexColor } from '../../../../domain/models/artwork.model';
@@ -30,6 +31,8 @@ export class PaletteBarComponent {
   readonly attention = input<PaletteAttention | null>(null);
   readonly colorSelect = output<ColorId>();
 
+  private readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
@@ -57,9 +60,11 @@ export class PaletteBarComponent {
   }
 
   label(item: ColorProgress): string {
-    const name = item.color.name ? ` (${item.color.name})` : '';
+    const t = this.t().palette;
+    const name = item.color.name ? ` (${this.i18n.content(item.color.name)})` : '';
+    const color = t.number(item.color.number) + name;
     return item.isCompleted
-      ? `Número ${item.color.number}${name}, completado`
-      : `Número ${item.color.number}${name}, faltan ${item.remaining} de ${item.total}`;
+      ? t.completedLabel(color)
+      : t.pendingLabel(color, item.remaining, item.total);
   }
 }

@@ -2,6 +2,7 @@ import { ApplicationConfig, inject, provideAppInitializer } from '@angular/core'
 import { PreloadAllModules, RouteReuseStrategy, provideRouter, withComponentInputBinding, withPreloading } from '@angular/router';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { routes } from './app.routes';
+import { I18nService } from './core/i18n/i18n.service';
 import { ARTWORK_SOURCE } from './core/artwork/artwork.tokens';
 import { PROGRESS_JOURNAL, PROGRESS_REPOSITORY, SETTINGS_REPOSITORY } from './core/persistence/persistence.tokens';
 import { AppLifecycleService } from './core/platform/app-lifecycle.service';
@@ -27,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(AppLifecycleService).start();
       inject(ThemeService).start();
+      inject(I18nService).start();
       // No bloquea el arranque: hasta que se lean, valen las preferencias por defecto.
       void inject(PreferencesService).load();
     }),

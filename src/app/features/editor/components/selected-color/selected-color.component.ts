@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { contrastingInk } from '../../../../domain/color/color';
 import { ColorProgress } from '../../../../domain/coloring-engine/coloring-engine';
 
@@ -16,12 +17,12 @@ import { ColorProgress } from '../../../../domain/coloring-engine/coloring-engin
       >
         <span class="chip" [style.background-color]="it.color.hex" [style.color]="ink()">{{ it.color.number }}</span>
         <span class="text">
-          <span class="name">Número {{ it.color.number }}@if (it.color.name) {<span class="muted"> · {{ it.color.name }}</span>}</span>
+          <span class="name">{{ t().palette.number(it.color.number) }}@if (it.color.name) {<span class="muted"> · {{ i18n.content(it.color.name) }}</span>}</span>
           <span class="count">
             @if (it.isCompleted) {
-              ¡Todas sus regiones completadas!
+              {{ t().palette.allDone }}
             } @else {
-              {{ it.remaining }} {{ it.remaining === 1 ? 'región pendiente' : 'regiones pendientes' }} de {{ it.total }}
+              {{ t().palette.remaining(it.remaining, it.total) }}
             }
           </span>
         </span>
@@ -61,6 +62,9 @@ import { ColorProgress } from '../../../../domain/coloring-engine/coloring-engin
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectedColorComponent {
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
+
   readonly item = input<ColorProgress | null>(null);
 
   protected readonly ink = computed(() => {

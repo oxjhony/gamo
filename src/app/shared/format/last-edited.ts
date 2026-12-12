@@ -1,11 +1,6 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import type { Messages } from '../../core/i18n/messages/es';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const time = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
-const weekday = new Intl.DateTimeFormat('es', { weekday: 'long' });
-const sameYear = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
-const otherYear = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function startOfDay(ms: number): number {
   const d = new Date(ms);
@@ -14,27 +9,24 @@ function startOfDay(ms: number): number {
 }
 
 /**
- * Fecha de última edición en lenguaje natural:
+ * Fecha de última edición en lenguaje natural y en el idioma indicado:
  * "Hoy, 14:30", "Ayer, 09:05", "martes", "3 dic" o "3 dic 2025".
  */
-export function formatLastEdited(timestamp: number, now: number = Date.now()): string {
+export function formatLastEdited(
+  timestamp: number,
+  locale: string,
+  labels: Messages['date'],
+  now: number = Date.now(),
+): string {
+  const format = (options: Intl.DateTimeFormatOptions): string => new Intl.DateTimeFormat(locale, options).format(timestamp);
   const days = Math.round((startOfDay(now) - startOfDay(timestamp)) / DAY_MS);
-  if (days <= 0) {
-    return `Hoy, ${time.format(timestamp)}`;
-  }
-  if (days === 1) {
-    return `Ayer, ${time.format(timestamp)}`;
+  if (days <= 1) {
+    const time = format({ hour: '2-digit', minute: '2-digit' });
+    return days <= 0 ? labels.today(time) : labels.yesterday(time);
   }
   if (days < 7) {
-    return weekday.format(timestamp);
+    return format({ weekday: 'long' });
   }
-  const d = new Date(timestamp);
-  return (d.getFullYear() === new Date(now).getFullYear() ? sameYear : otherYear).format(timestamp);
-}
-
-@Pipe({ name: 'lastEdited' })
-export class LastEditedPipe implements PipeTransform {
-  transform(timestamp: number | null | undefined): string {
-    return timestamp == null ? '' : formatLastEdited(timestamp);
-  }
+  const sameYear = new Date(timestamp).getFullYear() === new Date(now).getFullYear();
+  return format({ day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
 }

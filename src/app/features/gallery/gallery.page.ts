@@ -12,6 +12,7 @@ import {
   IonToolbar,
   ViewWillEnter,
 } from '@ionic/angular';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { LibraryService } from '../../core/library/library.service';
 import { ArtworkCardComponent } from '../../shared/ui/artwork-card/artwork-card.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
@@ -37,14 +38,14 @@ type GalleryTab = 'pending' | 'completed';
   ],
   template: `
     <ion-header class="ion-no-border">
-      <ion-toolbar class="page-toolbar"><ion-title>Galería</ion-title></ion-toolbar>
+      <ion-toolbar class="page-toolbar"><ion-title>{{ t().gallery.title }}</ion-title></ion-toolbar>
       <ion-toolbar class="page-toolbar segment-toolbar">
         <ion-segment [value]="tab()" (ionChange)="onTab($event.detail.value)" data-testid="gallery-segment">
           <ion-segment-button value="pending" data-testid="gallery-tab-pending">
-            <ion-label>Pendientes ({{ library.gallery().pending.length }})</ion-label>
+            <ion-label>{{ t().gallery.pending(library.gallery().pending.length) }}</ion-label>
           </ion-segment-button>
           <ion-segment-button value="completed" data-testid="gallery-tab-completed">
-            <ion-label>Terminados ({{ library.gallery().completed.length }})</ion-label>
+            <ion-label>{{ t().gallery.completed(library.gallery().completed.length) }}</ion-label>
           </ion-segment-button>
         </ion-segment>
       </ion-toolbar>
@@ -52,13 +53,13 @@ type GalleryTab = 'pending' | 'completed';
     <ion-content class="app-page">
       @switch (library.status()) {
         @case ('error') {
-          <app-empty-state icon="alert-circle-outline" [alert]="true" heading="No se pudo cargar la galería" [message]="library.error() ?? ''">
-            <ion-button shape="round" (click)="refresh()">Reintentar</ion-button>
+          <app-empty-state icon="alert-circle-outline" [alert]="true" [heading]="t().gallery.loadError" [message]="t().common.tryAgain">
+            <ion-button shape="round" (click)="refresh()">{{ t().common.retry }}</ion-button>
           </app-empty-state>
         }
         @case ('ready') {
           @if (library.progressError()) {
-            <p class="warning" role="alert">No se pudo leer tu progreso guardado: {{ library.progressError() }}</p>
+            <p class="warning" role="alert">{{ t().gallery.progressError }}</p>
           }
           @if (visible().length > 0) {
             <div class="list" [attr.data-testid]="'gallery-' + tab()">
@@ -67,15 +68,15 @@ type GalleryTab = 'pending' | 'completed';
               }
             </div>
           } @else if (tab() === 'pending') {
-            <app-empty-state icon="brush-outline" heading="No tienes dibujos pendientes" message="Los dibujos que empieces aparecerán aquí con su progreso.">
-              <ion-button shape="round" routerLink="/categories">Explorar categorías</ion-button>
+            <app-empty-state icon="brush-outline" [heading]="t().gallery.pendingEmpty" [message]="t().gallery.pendingEmptyMessage">
+              <ion-button shape="round" routerLink="/categories">{{ t().gallery.explore }}</ion-button>
             </app-empty-state>
           } @else {
-            <app-empty-state icon="images-outline" heading="Aún no has terminado ningún dibujo" message="Cuando completes todas las regiones de un dibujo, lo verás aquí." />
+            <app-empty-state icon="images-outline" [heading]="t().gallery.completedEmpty" [message]="t().gallery.completedEmptyMessage" />
           }
         }
         @default {
-          <div class="loading"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
+          <div class="loading"><ion-spinner name="crescent" [attr.aria-label]="t().common.loading"></ion-spinner></div>
         }
       }
     </ion-content>
@@ -90,6 +91,8 @@ type GalleryTab = 'pending' | 'completed';
 })
 export class GalleryPage implements ViewWillEnter {
   protected readonly library = inject(LibraryService);
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
   protected readonly tab = signal<GalleryTab>('pending');
   protected readonly visible = computed(() => {
     const g = this.library.gallery();

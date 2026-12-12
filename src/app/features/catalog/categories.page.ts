@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar, ViewWillEnter } from '@ionic/angular';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { LibraryService } from '../../core/library/library.service';
 import { categoryVisual, registerCategoryIcons } from '../../shared/ui/category-visuals';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
@@ -11,17 +12,17 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
   imports: [RouterLink, IonHeader, IonToolbar, IonTitle, IonContent, IonIcon, IonSpinner, IonButton, EmptyStateComponent],
   template: `
     <ion-header class="ion-no-border">
-      <ion-toolbar class="page-toolbar"><ion-title>Categorías</ion-title></ion-toolbar>
+      <ion-toolbar class="page-toolbar"><ion-title>{{ t().categories.title }}</ion-title></ion-toolbar>
     </ion-header>
     <ion-content class="app-page">
       @switch (library.status()) {
         @case ('error') {
-          <app-empty-state icon="alert-circle-outline" [alert]="true" heading="No se pudo cargar el catálogo" [message]="library.error() ?? ''">
-            <ion-button shape="round" (click)="refresh()">Reintentar</ion-button>
+          <app-empty-state icon="alert-circle-outline" [alert]="true" [heading]="t().common.catalogError" [message]="t().common.tryAgain">
+            <ion-button shape="round" (click)="refresh()">{{ t().common.retry }}</ion-button>
           </app-empty-state>
         }
         @case ('ready') {
-          <p class="intro">Elige un tema y empieza a colorear.</p>
+          <p class="intro">{{ t().categories.intro }}</p>
           <div class="grid" data-testid="categories">
             @for (s of library.categorySummaries(); track s.category.id; let i = $index) {
               @let v = visual(s.category.id);
@@ -34,15 +35,15 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
                 [attr.data-testid]="'category-' + s.category.id"
               >
                 <span class="icon"><ion-icon [name]="v.icon" aria-hidden="true"></ion-icon></span>
-                <span class="title">{{ s.category.title }}</span>
+                <span class="title">{{ i18n.content(s.category.title) }}</span>
                 @if (s.category.description) {
-                  <span class="description">{{ s.category.description }}</span>
+                  <span class="description">{{ i18n.content(s.category.description) }}</span>
                 }
                 <span class="footer">
                   @if (s.artworkCount === 0) {
-                    <span class="count">Próximamente</span>
+                    <span class="count">{{ t().common.comingSoon }}</span>
                   } @else {
-                    <span class="count">{{ s.artworkCount }} {{ s.artworkCount === 1 ? 'dibujo' : 'dibujos' }}</span>
+                    <span class="count">{{ t().common.drawings(s.artworkCount) }}</span>
                     @if (s.progress > 0) {
                       <span class="done">{{ s.completedCount }}/{{ s.artworkCount }} ✓</span>
                     }
@@ -56,7 +57,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
           </div>
         }
         @default {
-          <div class="loading"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
+          <div class="loading"><ion-spinner name="crescent" [attr.aria-label]="t().common.loading"></ion-spinner></div>
         }
       }
     </ion-content>
@@ -113,6 +114,8 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
 })
 export class CategoriesPage implements ViewWillEnter {
   protected readonly library = inject(LibraryService);
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
   protected readonly visual = categoryVisual;
 
   constructor() {

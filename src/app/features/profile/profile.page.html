@@ -1,12 +1,12 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar class="page-toolbar"><ion-title>Perfil</ion-title></ion-toolbar>
+  <ion-toolbar class="page-toolbar"><ion-title>{{ t().profile.title }}</ion-title></ion-toolbar>
 </ion-header>
 
 <ion-content class="app-page">
   @switch (library.status()) {
     @case ('error') {
-      <app-empty-state icon="alert-circle-outline" [alert]="true" heading="No se pudieron cargar tus estadísticas" [message]="library.error() ?? ''">
-        <ion-button shape="round" (click)="refresh()">Reintentar</ion-button>
+      <app-empty-state icon="alert-circle-outline" [alert]="true" [heading]="t().profile.loadError" [message]="t().common.tryAgain">
+        <ion-button shape="round" (click)="refresh()">{{ t().common.retry }}</ion-button>
       </app-empty-state>
     }
     @case ('ready') {
@@ -14,37 +14,37 @@
       <section class="overview app-enter" data-testid="profile-overview">
         <app-progress-ring [value]="s.overallProgress" [size]="96" [stroke]="9" [showLabel]="true" data-testid="overall-progress" />
         <div class="overview-text">
-          <h2>Progreso general</h2>
-          <p>{{ s.coloredRegions }} de {{ s.totalRegions }} regiones coloreadas en todo el catálogo.</p>
+          <h2>{{ t().profile.overall }}</h2>
+          <p>{{ t().profile.overallText(s.coloredRegions, s.totalRegions) }}</p>
         </div>
       </section>
 
-      <section class="stats" aria-label="Estadísticas">
+      <section class="stats" [attr.aria-label]="t().profile.stats">
         <div class="stat app-enter" style="--i: 1" data-testid="stat-completed">
           <span class="stat-icon done"><ion-icon name="checkmark-done-outline" aria-hidden="true"></ion-icon></span>
           <strong>{{ s.completedArtworks }}</strong>
-          <span>Completados</span>
+          <span>{{ t().profile.completed }}</span>
         </div>
         <div class="stat app-enter" style="--i: 2" data-testid="stat-in-progress">
           <span class="stat-icon progress"><ion-icon name="brush-outline" aria-hidden="true"></ion-icon></span>
           <strong>{{ s.inProgressArtworks }}</strong>
-          <span>En curso</span>
+          <span>{{ t().profile.inProgress }}</span>
         </div>
         <div class="stat app-enter" style="--i: 3" data-testid="stat-regions">
           <span class="stat-icon regions"><ion-icon name="color-fill-outline" aria-hidden="true"></ion-icon></span>
           <strong>{{ s.coloredRegions }}</strong>
-          <span>Regiones</span>
+          <span>{{ t().profile.regions }}</span>
         </div>
       </section>
 
-      <h3 class="section-title">Por categoría</h3>
+      <h3 class="section-title">{{ t().profile.byCategory }}</h3>
       <div class="card category-list">
         @for (c of library.categorySummaries(); track c.category.id) {
           @if (c.artworkCount > 0) {
             <div class="category-row" [style.--accent]="visual(c.category.id).color">
               <span class="category-icon"><ion-icon [name]="visual(c.category.id).icon" aria-hidden="true"></ion-icon></span>
               <span class="category-info">
-                <span class="category-name">{{ c.category.title }}</span>
+                <span class="category-name">{{ i18n.content(c.category.title) }}</span>
                 <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="c.progress * 100"></span></span>
               </span>
               <span class="category-count">{{ c.completedCount }}/{{ c.artworkCount }}</span>
@@ -54,11 +54,11 @@
       </div>
     }
     @default {
-      <div class="loading"><ion-spinner name="crescent" aria-label="Cargando"></ion-spinner></div>
+      <div class="loading"><ion-spinner name="crescent" [attr.aria-label]="t().common.loading"></ion-spinner></div>
     }
   }
 
-  <h3 class="section-title">Preferencias</h3>
+  <h3 class="section-title">{{ t().profile.preferences }}</h3>
   <ion-list class="card prefs" lines="full" [inset]="false">
     <ion-item>
       <ion-icon slot="start" name="bulb-outline" aria-hidden="true"></ion-icon>
@@ -68,8 +68,8 @@
         data-testid="pref-highlight"
       >
         <ion-label>
-          Resaltar regiones pendientes
-          <p>Al abrir un dibujo, marca las regiones del número seleccionado.</p>
+          {{ t().profile.highlight }}
+          <p>{{ t().profile.highlightHelp }}</p>
         </ion-label>
       </ion-toggle>
     </ion-item>
@@ -77,25 +77,40 @@
       <ion-icon slot="start" name="phone-portrait-outline" aria-hidden="true"></ion-icon>
       <ion-toggle [checked]="preferences.haptics()" (ionChange)="setHaptics($event.detail.checked)" data-testid="pref-haptics">
         <ion-label>
-          Vibración
-          <p>Respuesta táctil al acertar o fallar un color.</p>
+          {{ t().profile.haptics }}
+          <p>{{ t().profile.hapticsHelp }}</p>
         </ion-label>
       </ion-toggle>
     </ion-item>
+    <ion-item>
+      <ion-icon slot="start" name="language-outline" aria-hidden="true"></ion-icon>
+      <ion-select
+        [label]="t().profile.language"
+        [value]="preferences.language()"
+        interface="popover"
+        (ionChange)="setLanguage($event.detail.value)"
+        data-testid="pref-language"
+      >
+        <ion-select-option value="system">{{ t().profile.languageSystem }}</ion-select-option>
+        @for (l of languages; track l.id) {
+          <ion-select-option [value]="l.id">{{ l.name }}</ion-select-option>
+        }
+      </ion-select>
+    </ion-item>
     <ion-item lines="none" class="theme-item">
       <ion-icon slot="start" name="contrast-outline" aria-hidden="true"></ion-icon>
-      <ion-label>Tema</ion-label>
+      <ion-label>{{ t().profile.theme }}</ion-label>
     </ion-item>
     <div class="theme-segment">
       <ion-segment [value]="preferences.theme()" (ionChange)="setTheme($event.detail.value)" data-testid="pref-theme">
-        <ion-segment-button value="system"><ion-label>Sistema</ion-label></ion-segment-button>
-        <ion-segment-button value="light"><ion-label>Claro</ion-label></ion-segment-button>
-        <ion-segment-button value="dark"><ion-label>Oscuro</ion-label></ion-segment-button>
+        <ion-segment-button value="system"><ion-label>{{ t().profile.themeSystem }}</ion-label></ion-segment-button>
+        <ion-segment-button value="light"><ion-label>{{ t().profile.themeLight }}</ion-label></ion-segment-button>
+        <ion-segment-button value="dark"><ion-label>{{ t().profile.themeDark }}</ion-label></ion-segment-button>
       </ion-segment>
     </div>
   </ion-list>
   @if (preferences.lastError()) {
-    <p class="warning" role="alert">No se pudo guardar la preferencia: {{ preferences.lastError() }}</p>
+    <p class="warning" role="alert">{{ t().profile.saveError }}</p>
   }
   <div class="bottom-space"></div>
 </ion-content>

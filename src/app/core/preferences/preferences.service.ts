@@ -24,6 +24,7 @@ export class PreferencesService {
   readonly highlightPending = computed(() => this.state().highlightPending);
   readonly haptics = computed(() => this.state().haptics);
   readonly theme = computed(() => this.state().theme);
+  readonly language = computed(() => this.state().language);
   readonly lastError = signal<string | null>(null);
 
   /** Lee las preferencias guardadas. Si falla, se siguen usando los valores por defecto. */
@@ -34,7 +35,12 @@ export class PreferencesService {
         const current = this.state();
         const pick = <K extends PreferenceKey>(key: K): UserPreferences[K] =>
           this.touched.has(key) ? current[key] : stored[key];
-        this.state.set({ highlightPending: pick('highlightPending'), haptics: pick('haptics'), theme: pick('theme') });
+        this.state.set({
+          highlightPending: pick('highlightPending'),
+          haptics: pick('haptics'),
+          theme: pick('theme'),
+          language: pick('language'),
+        });
       },
       (error: unknown) => {
         console.error('[preferences] No se pudieron leer las preferencias', error);

@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { arrowForward, checkmarkCircle, timeOutline } from 'ionicons/icons';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { LibraryEntry } from '../../../domain/library/library';
-import { LastEditedPipe } from '../../format/last-edited';
+import { formatLastEdited } from '../../format/last-edited';
 import { ArtworkPreviewComponent } from '../artwork-preview/artwork-preview.component';
 import { categoryVisual } from '../category-visuals';
 
@@ -18,7 +19,7 @@ export type ArtworkCardVariant = 'tile' | 'hero' | 'row';
  */
 @Component({
   selector: 'app-artwork-card',
-  imports: [RouterLink, IonIcon, ArtworkPreviewComponent, LastEditedPipe],
+  imports: [RouterLink, IonIcon, ArtworkPreviewComponent],
   template: `
     @let e = entry();
     <a
@@ -34,13 +35,13 @@ export type ArtworkCardVariant = 'tile' | 'hero' | 'row';
           <span class="badge" aria-hidden="true">
             @switch (e.status) {
               @case ('completed') {
-                <ion-icon name="checkmark-circle"></ion-icon> Terminado
+                <ion-icon name="checkmark-circle"></ion-icon> {{ t().card.completed }}
               }
               @case ('in-progress') {
                 {{ percent() }}%
               }
               @default {
-                Nuevo
+                {{ t().card.new }}
               }
             }
           </span>
@@ -50,23 +51,23 @@ export type ArtworkCardVariant = 'tile' | 'hero' | 'row';
         @if (variant() === 'hero' && categoryTitle()) {
           <span class="eyebrow">{{ categoryTitle() }}</span>
         }
-        <span class="title">{{ e.artwork.title }}</span>
+        <span class="title">{{ i18n.content(e.artwork.title) }}</span>
         <span class="meta" data-testid="artwork-progress">
           @if (e.status === 'new') {
             @if (e.totalRegions !== null) {
-              {{ e.totalRegions }} regiones@if (e.colorCount !== null) { · {{ e.colorCount }} colores}
+              {{ t().card.size(e.totalRegions, e.colorCount) }}
             } @else {
-              Sin empezar
+              {{ t().card.notStarted }}
             }
           } @else {
-            {{ e.completedCount }}/{{ e.totalRegions }} regiones · {{ percent() }}%
+            {{ t().card.progress(e.completedCount, e.totalRegions, percent()) }}
           }
         </span>
         @if (e.status !== 'new' || variant() === 'row') {
           <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="percent()"></span></span>
         }
         @if (showDate() && e.updatedAt !== null) {
-          <span class="date"><ion-icon name="time-outline" aria-hidden="true"></ion-icon>Editado {{ e.updatedAt | lastEdited }}</span>
+          <span class="date"><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{{ t().card.edited(lastEdited(e.updatedAt)) }}</span>
         }
         @if (variant() === 'hero') {
           <span class="cta">{{ ctaLabel() }} <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon></span>
@@ -83,31 +84,38 @@ export class ArtworkCardComponent {
   readonly categoryTitle = input<string | null>(null);
   readonly showDate = input(false);
 
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
   protected readonly percent = computed(() => Math.round(this.entry().progress * 100));
   protected readonly accent = computed(() => categoryVisual(this.entry().artwork.categoryId).color);
   protected readonly ctaLabel = computed(() => {
     switch (this.entry().status) {
       case 'completed':
-        return 'Ver';
+        return this.t().card.view;
       case 'in-progress':
-        return 'Continuar';
+        return this.t().card.continue;
       default:
-        return 'Empezar';
+        return this.t().card.start;
     }
   });
   protected readonly ariaLabel = computed(() => {
     const e = this.entry();
+    const title = this.i18n.content(e.artwork.title);
     switch (e.status) {
       case 'completed':
-        return `${e.artwork.title}, terminado`;
+        return this.t().card.completedLabel(title);
       case 'in-progress':
-        return `${e.artwork.title}, ${this.percent()}% completado`;
+        return this.t().card.inProgressLabel(title, this.percent());
       default:
-        return `${e.artwork.title}, sin empezar`;
+        return this.t().card.newLabel(title);
     }
   });
 
   constructor() {
     addIcons({ checkmarkCircle, arrowForward, timeOutline });
+  }
+
+  protected lastEdited(timestamp: number): string {
+    return formatLastEdited(timestamp, this.i18n.locale(), this.t().date);
   }
 }

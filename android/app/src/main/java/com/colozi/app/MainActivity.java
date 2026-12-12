@@ -1,4 +1,4 @@
-package com.gamicolor.app;
+package com.colozi.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

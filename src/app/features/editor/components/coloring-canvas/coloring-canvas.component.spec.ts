@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CAT_ID, CAT_META, CAT_SVG } from '../../../../../testing/cat-artwork';
 import { parseArtwork } from '../../../../core/artwork/artwork-parser';
+import { PreferencesService } from '../../../../core/preferences/preferences.service';
 import { CompletionState } from '../../../../domain/coloring-engine/coloring-engine';
 import { LoadedArtwork, RegionId } from '../../../../domain/models/artwork.model';
 import { RegionSelectionService } from '../../services/region-selection.service';
@@ -45,6 +46,7 @@ describe('ColoringCanvasComponent (DOM)', () => {
   };
 
   beforeEach(async () => {
+    await TestBed.inject(PreferencesService).set('language', 'es');
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
     await render();
